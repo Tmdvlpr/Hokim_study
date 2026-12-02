@@ -242,6 +242,57 @@ async function main() {
   const mat = await call('GET', '/materials/m1', null, P[0]);
   ok(mat.status === 200 && (mat.headers.get('content-security-policy') || '').includes('sandbox'), 'открытый материал отдаётся изолированно');
 
+  // Опрос с несколькими ответами
+  await to('mp');
+  ok((await call('POST', '/api/answer/mp', { choices: [] }, P[0])).status === 400, 'без выбранных вариантов ответ отклонён');
+  ok((await call('POST', '/api/answer/mp', { choices: [9] }, P[0])).status === 400, 'несуществующий вариант отклонён');
+  ok((await call('POST', '/api/answer/mp', { choices: [0, 2, 2] }, P[0])).status === 200, 'несколько вариантов приняты');
+  await call('POST', '/api/answer/mp', { choices: [2] }, P[1]);
+  await closeIt('mp');
+  d = (await call('GET', '/api/step/mp', null, P[0])).data;
+  ok(d.results.counts.join() === '1,0,2' && d.answer.payload.choices.join() === '0,2', 'результаты опроса с несколькими ответами посчитаны');
+
+  // Лента блока: все открытые шаги подряд
+  const feed = await call('GET', '/api/feed/f1', null, P[0]);
+  ok(feed.status === 200 && feed.data.steps.length === 11 && feed.data.lesson.day === 1, 'лента блока содержит все открытые шаги');
+  ok(feed.data.steps.every((x) => !('notes' in x.step)), 'в ленте нет заметок ведущего');
+  ok((await call('GET', '/api/feed/f1')).status === 401, 'лента закрыта без входа');
+
+  // Пройти заново: в зачёт идёт лучший результат
+  ok((await call('POST', '/api/retake/p1', { choice: 0 }, P[0])).status === 400, 'опрос пересдать нельзя');
+  await closeIt('fm');
+  ok((await call('POST', '/api/retake/fm', { rows: [], fields: {} }, P[0])).status === 400, 'форму, которую оценивает ведущий, пересдать нельзя');
+  d = (await call('GET', '/api/step/j1', null, P[1])).data;
+  ok(d.canRetake === true && d.answer.auto === 0 && d.answer.attempts === 1, 'закрытое задание можно пройти заново');
+  ok((await call('POST', '/api/retake/j1', { answers: { a: 'no', b: 'yes', c: 'yes', d: 'no' } }, P[1])).status === 200, 'пересдача принята');
+  d = (await call('GET', '/api/step/j1', null, P[1])).data;
+  ok(d.answer.auto === 4 && d.answer.attempts === 2 && d.answer.firstScore === 0 && d.answer.retaken === true, 'лучший результат заменил прежний, первая попытка запомнена');
+  await call('POST', '/api/retake/j1', { answers: { a: 'yes', b: 'no', c: 'no', d: 'yes' } }, P[1]);
+  d = (await call('GET', '/api/step/j1', null, P[1])).data;
+  ok(d.answer.auto === 4 && d.answer.attempts === 3, 'худшая попытка баллы не снижает');
+  ok(JSON.stringify(d.answer.history.map((x) => [x.n, x.score])) === '[[1,0],[2,4],[3,0]]', 'история хранит балл каждой попытки по порядку');
+  d = (await call('GET', '/api/step/j1', null, P[5])).data;
+  ok(d.answer === null && d.canRetake === true, 'пропустивший видит, что может пройти задание');
+  ok((await call('POST', '/api/retake/j1', { answers: { a: 'no', b: 'yes', c: 'part', d: 'no' } }, P[5])).status === 200, 'пропустивший прошёл задание после занятия');
+  d = (await call('GET', '/api/step/j1', null, P[5])).data;
+  ok(d.answer.auto === 4 && d.answer.retaken === true && d.answer.attempts === 1, 'ответ после занятия засчитан и помечен');
+  await A('POST', '/api/admin/activity/j1/status', { status: 'open' });
+  ok((await call('POST', '/api/retake/j1', { answers: { a: 'no', b: 'yes', c: 'part', d: 'no' } }, P[1])).status === 409, 'пока задание открыто, пересдача недоступна');
+  await closeIt('j1');
+  const csv2 = (await fetchBuf('/api/admin/export-detail.csv', admin)).toString('utf8');
+  ok(csv2.includes('Баллы первой попытки') && csv2.includes('Пройдено после занятия'), 'в отчёте для организаторов видны попытки');
+
+  // Конспекты по дням и сценарий ведущего
+  const notes = await call('GET', '/materials/day1-notes', null, P[0]);
+  ok(notes.status === 200 && notes.text.includes('Тестовый урок') && notes.text.includes('Объяснение'), 'конспект дня открыт участнику без команды ведущего');
+  ok(!notes.text.includes('Подсказки ведущему') && !notes.text.includes('Заметки ведущего'), 'в конспекте участника нет подсказок ведущего');
+  ok((await call('GET', '/materials/day1-host', null, P[0])).status === 403, 'сценарий ведущего участнику недоступен');
+  const hostPage = await call('GET', '/materials/day1-host', null, admin);
+  ok(hostPage.status === 200 && hostPage.text.includes('Подсказки ведущему') && hostPage.text.includes('Заметки ведущего'), 'сценарий ведущего содержит подсказки');
+  await to('p1');
+  ok(!(await call('GET', '/materials/day1-notes', null, P[0])).text.includes('Что вы делали?'), 'конспект участника показывает только пройденное');
+  ok(!(await call('GET', '/api/state', null, P[0])).data.materials.some((m) => m.id.includes('notes')), 'конспекты не засоряют вкладку материалов');
+
   // Права ведущего и очистка
   const person = (await A('GET', `/api/admin/participant/${p0}`)).data;
   ok(!('pass_hash' in person.participant) && person.answers.length >= 6, 'карточка участника без хеша пароля, со всеми ответами');

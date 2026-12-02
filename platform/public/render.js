@@ -3,7 +3,7 @@
 // Используется на странице участника, в консоли ведущего и на экране проектора.
 
 const TYPE_LABEL = {
-  poll: 'Опрос', text: 'Вопрос залу', number: 'Вопрос залу', judge: 'Упражнение',
+  poll: 'Опрос', multi: 'Опрос', text: 'Вопрос залу', number: 'Вопрос залу', judge: 'Упражнение',
   quiz: 'Проверка', teacher: 'Опыт', pipeline: 'Опыт', form: 'Задание',
 };
 
@@ -127,6 +127,9 @@ function resultsView(s, r, mine) {
   const out = [];
   if (s.type === 'poll') {
     out.push(bars(s.options.map((o, i) => ({ label: o, n: r.counts[i], total: r.n, mine: !!mine && mine.choice === i }))));
+  } else if (s.type === 'multi') {
+    out.push(h('p', { class: 'muted' }, `Каждый мог отметить несколько вариантов. Ответили: ${r.n}.`),
+      bars(s.options.map((o, i) => ({ label: o, n: r.counts[i], total: r.n, mine: !!mine && mine.choices.includes(i) }))));
   } else if (s.type === 'text') {
     if (mine) out.push(h('p', {}, h('span', { class: 'muted' }, 'Ваш ответ: '), mine.text));
     out.push(h('h3', { class: 'b-h' }, `Ответы зала: ${r.n}`), r.texts.map((t) => h('p', { class: 'b-quote' }, t)));
@@ -201,6 +204,7 @@ function answerView(s, p) {
   const mark = (okay, text, right) => h('p', { class: okay ? 'right' : 'wrong' }, `${okay ? '✓' : '✗'} ${text}`,
     okay ? null : h('span', { class: 'muted' }, ` (верно: ${right})`));
   if (s.type === 'poll') return h('p', {}, s.options[p.choice]);
+  if (s.type === 'multi') return h('p', {}, p.choices.map((c) => s.options[c]).join('; '));
   if (s.type === 'text') return h('p', { class: 'pre' }, p.text);
   if (s.type === 'number') return h('p', {}, p.value, s.fact != null ? h('span', { class: 'muted' }, ` (было ${s.fact})`) : null);
   if (s.type === 'judge') {
@@ -226,7 +230,10 @@ function answerView(s, p) {
 
 // Что участники видят на экране, пока задание не закрыто. Для консоли ведущего и проектора.
 function previewTask(s) {
-  if (s.type === 'poll') return h('div', { class: 'opts' }, s.options.map((o) => h('div', { class: 'opt' }, o)));
+  if (s.type === 'poll' || s.type === 'multi') {
+    return h('div', {}, s.type === 'multi' ? h('p', { class: 'muted' }, 'Можно отметить несколько вариантов.') : null,
+      h('div', { class: 'opts' }, s.options.map((o) => h('div', { class: 'opt' }, o))));
+  }
   if (s.type === 'number') return h('div', {}, s.table ? dataTable(s.table) : null, s.note ? h('p', { class: 'muted' }, s.note) : null);
   const text = {
     text: 'Участники пишут короткий ответ.',

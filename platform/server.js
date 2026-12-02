@@ -60,6 +60,16 @@ db.exec(`
     submitted_at TEXT NOT NULL, PRIMARY KEY (participant_id, activity_id));
 `);
 
+// Попытки: число прохождений, результат первой попытки и пометка «пройдено после занятия».
+for (const col of ['attempts INTEGER NOT NULL DEFAULT 1', 'first_score REAL', 'retaken INTEGER NOT NULL DEFAULT 0']) {
+  try { db.exec(`ALTER TABLE answers ADD COLUMN ${col}`); } catch { /* колонка уже есть */ }
+}
+
+// История попыток: балл каждой попытки по порядку, чтобы видеть прогресс.
+db.exec(`CREATE TABLE IF NOT EXISTS attempt_log (
+  participant_id INTEGER NOT NULL, activity_id TEXT NOT NULL, n INTEGER NOT NULL, score REAL, at TEXT NOT NULL,
+  PRIMARY KEY (participant_id, activity_id, n))`);
+
 const q = {
   bySession: db.prepare('SELECT p.* FROM sessions s JOIN participants p ON p.id = s.participant_id WHERE s.token = ?'),
   byLogin: db.prepare('SELECT * FROM participants WHERE login = ?'),
@@ -86,12 +96,24 @@ const q = {
   allAnswers: db.prepare('SELECT participant_id, activity_id, score, quality FROM answers'),
   answerCounts: db.prepare('SELECT activity_id, COUNT(*) AS n FROM answers GROUP BY activity_id'),
   // При повторной отправке оценка ведущего (quality) не трогается.
-  upsertAnswer: db.prepare(`INSERT INTO answers (participant_id, activity_id, payload, score, detail, submitted_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+  upsertAnswer: db.prepare(`INSERT INTO answers (participant_id, activity_id, payload, score, detail, submitted_at, first_score)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(participant_id, activity_id) DO UPDATE SET
       payload = excluded.payload, score = excluded.score, detail = excluded.detail, submitted_at = excluded.submitted_at`),
+  // Пересдача: пропустивший отвечает впервые уже после занятия.
+  lateInsert: db.prepare(`INSERT INTO answers (participant_id, activity_id, payload, score, detail, submitted_at, first_score, retaken)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1)`),
+  // Пересдача: лучший результат заменяет прежний, число попыток растёт в любом случае.
+  retakeBetter: db.prepare(`UPDATE answers SET payload = ?, score = ?, detail = ?, submitted_at = ?, attempts = attempts + 1, retaken = 1
+    WHERE participant_id = ? AND activity_id = ?`),
+  retakeSame: db.prepare('UPDATE answers SET attempts = attempts + 1, retaken = 1 WHERE participant_id = ? AND activity_id = ?'),
+  logAttempt: db.prepare(`INSERT OR REPLACE INTO attempt_log (participant_id, activity_id, n, score, at)
+    VALUES (?, ?, (SELECT COALESCE(MAX(n), 0) + 1 FROM attempt_log WHERE participant_id = ? AND activity_id = ?), ?, ?)`),
+  historyOf: db.prepare('SELECT n, score, at FROM attempt_log WHERE participant_id = ? AND activity_id = ? ORDER BY n'),
   grade: db.prepare('UPDATE answers SET quality = ?, comment = ? WHERE participant_id = ? AND activity_id = ?'),
   deleteAnswer: db.prepare('DELETE FROM answers WHERE participant_id = ? AND activity_id = ?'),
+  deleteLog: db.prepare('DELETE FROM attempt_log WHERE participant_id = ? AND activity_id = ?'),
+  deleteLogsOf: db.prepare('DELETE FROM attempt_log WHERE participant_id = ?'),
   deleteAnswersOf: db.prepare('DELETE FROM answers WHERE participant_id = ?'),
 };
 
@@ -102,10 +124,12 @@ const DAYS = [...new Set(LESSONS.map((l) => l.day || 1))].sort();
 // Конспекты по дням собираются из самого курса: объяснения без заданий и без заметок ведущего.
 const MATERIALS = [
   ...(content.materials || []),
-  ...DAYS.map((day) => ({
-    id: `day${day}-notes`, title: `Конспект дня ${day}`, generated: true, day,
-    description: `Объяснения дня ${day} из курса, без заданий и без заметок ведущего. Откройте после занятия.`,
-  })),
+  ...DAYS.flatMap((day) => [
+    { id: `day${day}-notes`, title: `Конспект дня ${day}`, generated: true, day,
+      description: `Всё, что прошли в день ${day}: объяснения и задания. Пополняется по ходу занятия.` },
+    { id: `day${day}-host`, title: `Сценарий ведущего, день ${day}`, generated: true, hostOnly: true, day,
+      description: `Весь день ${day} с вашими подсказками к каждому шагу. Только для ведущего.` },
+  ]),
 ];
 const STEPS = [];
 for (const l of LESSONS) {
@@ -114,6 +138,8 @@ for (const l of LESSONS) {
 const STEP = new Map(STEPS.map((s) => [s.id, s]));
 const TASKS = STEPS.filter((s) => s.kind === 'task');
 const ONCE = new Set(['judge', 'quiz', 'pipeline']); // ответ отправляется один раз
+// Пройти заново после закрытия можно только то, что платформа проверяет по ключу.
+const retakeOk = (s) => ONCE.has(s.type) || (s.type === 'number' && s.fact != null);
 const LOGIN_RE = /^[\p{L}\p{N}._-]{3,30}$/u;
 
 const clicksOf = (s) => (s.kind === 'info' ? (s.blocks || []).filter((b) => b.click).length : 0);
@@ -278,6 +304,11 @@ function evaluate(s, p) {
     case 'poll':
       if (!isIndex(p.choice, s.options.length)) throw bad('Выберите вариант');
       return { payload: { choice: p.choice }, score: 0, detail: [] };
+    case 'multi': { // можно отметить несколько вариантов
+      const choices = Array.isArray(p.choices) ? [...new Set(p.choices)].filter((v) => isIndex(v, s.options.length)) : [];
+      if (!choices.length) throw bad('Отметьте хотя бы один вариант');
+      return { payload: { choices: choices.sort((a, b) => a - b) }, score: 0, detail: [] };
+    }
     case 'text': {
       const text = clean(p.text, s.maxLength || 300);
       if (!text) throw bad('Напишите ответ');
@@ -427,6 +458,11 @@ function results(s) {
       for (const r of rows) counts[r.payload.choice]++;
       return { n, counts };
     }
+    case 'multi': {
+      const counts = s.options.map(() => 0);
+      for (const r of rows) for (const c of r.payload.choices) counts[c]++;
+      return { n, counts };
+    }
     case 'text':
       return { n, texts: rows.map((r) => r.payload.text) };
     case 'number': {
@@ -527,6 +563,7 @@ const csv = (lines) => '﻿' + lines.map((l) => l.map(csvCell).join(';')).join('
 function answerText(s, p) {
   switch (s.type) {
     case 'poll': return s.options[p.choice];
+    case 'multi': return p.choices.map((c) => s.options[c]).join('; ');
     case 'text': return p.text;
     case 'number': return String(p.value);
     case 'judge': return s.items.map((it) => `${it.text} → ${(s.labels.find((l) => l.id === p.answers[it.id]) || {}).title}`).join(' | ');
@@ -568,18 +605,25 @@ function blockHtml(b) {
   }
 }
 
-// Страница-конспект дня: что объясняли и какие были задания (без ключей и заметок ведущего).
-function notesHtml(day) {
-  const body = LESSONS.filter((l) => (l.day || 1) === day).map((l) => `<h2>${esc(l.title)}</h2>` + l.steps.map((s) => (s.kind === 'info'
-    ? `<h3>${esc(s.title)}</h3>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}${(s.blocks || []).map(blockHtml).join('')}`
-    : `<p class="task"><b>Задание «${esc(s.title)}».</b> ${esc(s.question)}</p>`)).join('')).join('');
+// Страница дня: что объясняли и какие были задания. upTo — последний показываемый шаг (участнику только пройденное),
+// withNotes — с подсказками ведущего (сценарий ведущего). Ключей ответов здесь нет.
+function notesHtml(day, { upTo = Infinity, withNotes = false } = {}) {
+  const body = LESSONS.filter((l) => (l.day || 1) === day).map((l) => {
+    const steps = STEPS.filter((s) => s.lessonId === l.id && s.index <= upTo);
+    if (!steps.length) return '';
+    return `<h2>${esc(l.title)}${withNotes ? ` <small>${l.minutes} мин</small>` : ''}</h2>` + steps.map((s) => (s.kind === 'info'
+      ? `<h3>${esc(s.title)}</h3>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}${(s.blocks || []).map(blockHtml).join('')}`
+      : `<p class="task"><b>Задание «${esc(s.title)}»${withNotes && maxOf(s) ? `, до ${maxOf(s)} баллов` : ''}.</b> ${esc(s.question)}</p>`)
+      + (withNotes && s.notes ? `<div class="hostnote"><b>Подсказки ведущему</b>${esc(s.notes).replace(/\n/g, '<br>')}</div>` : '')).join('');
+  }).join('');
+  const title = withNotes ? `Сценарий ведущего, день ${day}` : `Конспект дня ${day}`;
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Конспект дня ${day}</title><style>
+<title>${title}</title><style>.hostnote{background:#fffbea;border:1px solid #f1e4a8;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:16px}.hostnote b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a00}h2 small{font-size:15px;color:#6b6b66;font-weight:400}
 body{margin:0;background:#fff;color:#1a1a1a;font:18px/1.6 "Segoe UI",system-ui,Arial,sans-serif}main{max-width:820px;margin:0 auto;padding:32px 24px 80px}
 h1{font-size:34px;letter-spacing:-.02em}h2{font-size:26px;margin:44px 0 8px;padding-top:16px;border-top:2px solid #1a1a1a}h3{font-size:20px;margin:26px 0 6px}h4{margin:18px 0 4px}
 .lead{font-size:20px;color:#3a3a36}blockquote{border-left:3px solid #e4572e;margin:12px 0;padding:2px 0 2px 16px}.note{background:#f6f6f4;border-radius:10px;padding:10px 14px}.warn{border:1px solid #8a5a00;color:#8a5a00;background:#fff}
 .task{color:#6b6b66;border-left:3px solid #e6e6e1;padding-left:12px;font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e6e6e1;padding:8px 10px;text-align:left}th{font-size:13px;color:#6b6b66}
-</style></head><body><main><h1>Конспект дня ${day}</h1><p class="lead">${esc(content.title)}</p>${body}</main></body></html>`;
+</style></head><body><main><h1>${title}</h1><p class="lead">${esc(content.title)}</p>${body || '<p>Здесь появится то, что вы пройдёте на занятии.</p>'}</main></body></html>`;
 }
 
 // ---------- Маршруты ----------
@@ -675,16 +719,13 @@ route('GET', /^\/api\/state$/, ({ req }) => {
         quality: quality ? qualitySum(quality) : null,
       };
     }),
-    materials: MATERIALS.map((m) => ({ id: m.id, title: m.title, description: m.description, open: st['material:' + m.id] === 'open' })),
+    // Конспекты дней не отдельная вкладка: ссылка на них в ленте блока, поэтому здесь только загруженные файлы.
+    materials: MATERIALS.filter((m) => !m.generated).map((m) => ({ id: m.id, title: m.title, description: m.description, open: st['material:' + m.id] === 'open' })),
   };
 });
 
-route('GET', /^\/api\/step\/([\w-]+)$/, ({ req, m }) => {
-  const me = mustBeParticipant(req);
-  const s = stepById(m[1]);
-  const st = statuses();
-  const live = liveOf(st);
-  if (s.index > live.index) throw new HttpError(403, 'Этот шаг ещё не открыт');
+// Содержание одного открытого шага для участника: объяснение целиком или задание с его ответом и результатами.
+function stepView(me, s, st) {
   if (s.kind === 'info') return { step: publicStep(s, true) };
   const status = st[s.id] || 'locked';
   const closed = status === 'closed';
@@ -698,12 +739,48 @@ route('GET', /^\/api\/step\/([\w-]+)$/, ({ req, m }) => {
       detail: showAuto ? JSON.parse(row.detail) : null,
       quality: row.quality ? JSON.parse(row.quality) : null,
       comment: row.comment,
+      attempts: row.attempts, firstScore: showAuto ? row.first_score : null, retaken: !!row.retaken,
+      history: showAuto ? q.historyOf.all(me.id, s.id).map((h) => ({ n: h.n, score: h.score, at: h.at })) : [],
     };
   }
   return {
     step: publicStep(s, closed), status, answer,
+    canRetake: closed && retakeOk(s),
     results: closed ? results(s) : null, // фамилий в результатах зала нет
   };
+}
+
+route('GET', /^\/api\/step\/([\w-]+)$/, ({ req, m }) => {
+  const me = mustBeParticipant(req);
+  const s = stepById(m[1]);
+  const st = statuses();
+  if (s.index > liveOf(st).index) throw new HttpError(403, 'Этот шаг ещё не открыт');
+  return stepView(me, s, st);
+});
+
+// Лента блока: все открытые шаги одного блока подряд, как конспект, в котором по ходу занятия появляются задания.
+route('GET', /^\/api\/feed\/([\w-]+)$/, ({ req, m }) => {
+  const me = mustBeParticipant(req);
+  const lesson = LESSONS.find((l) => l.id === m[1]);
+  if (!lesson) throw notFound('Блок не найден');
+  const st = statuses();
+  const live = liveOf(st);
+  const steps = STEPS.filter((s) => s.lessonId === lesson.id && s.index <= live.index)
+    .map((s) => ({ id: s.id, index: s.index, ...stepView(me, s, st) }));
+  return { lesson: { id: lesson.id, title: lesson.title, day: lesson.day || 1, minutes: lesson.minutes }, steps };
+});
+
+// Конспект дня целиком: все блоки дня до позиции ведущего, шаги идут подряд.
+route('GET', /^\/api\/feed-day\/(\d+)$/, ({ req, m }) => {
+  const me = mustBeParticipant(req);
+  const day = Number(m[1]);
+  const lessons = LESSONS.filter((l) => (l.day || 1) === day);
+  if (!lessons.length) throw notFound('День не найден');
+  const st = statuses();
+  const live = liveOf(st);
+  const steps = STEPS.filter((s) => (s.day || 1) === day && s.index <= live.index)
+    .map((s) => ({ id: s.id, index: s.index, lessonId: s.lessonId, ...stepView(me, s, st) }));
+  return { day, lessons: lessons.map((l) => ({ id: l.id, title: l.title })), steps };
 });
 
 route('POST', /^\/api\/answer\/([\w-]+)$/, ({ req, m, body }) => {
@@ -715,8 +792,26 @@ route('POST', /^\/api\/answer\/([\w-]+)$/, ({ req, m, body }) => {
   const once = ONCE.has(s.type) || (s.type === 'number' && s.fact != null);
   if (once && q.answer.get(me.id, s.id)) throw new HttpError(409, 'Ответ уже отправлен');
   const { payload, score, detail } = evaluate(s, body);
-  q.upsertAnswer.run(me.id, s.id, JSON.stringify(payload), score, JSON.stringify(detail), now());
+  q.upsertAnswer.run(me.id, s.id, JSON.stringify(payload), score, JSON.stringify(detail), now(), score);
+  logTry(me, s, score);
   return { ok: true };
+});
+
+const logTry = (me, s, score) => { if (retakeOk(s)) q.logAttempt.run(me.id, s.id, me.id, s.id, score, now()); };
+
+// Пройти задание заново после закрытия: в зачёт идёт лучший результат. Нужен ключ, поэтому только для заданий с автопроверкой.
+route('POST', /^\/api\/retake\/([\w-]+)$/, ({ req, m, body }) => {
+  const me = mustBeParticipant(req);
+  const s = taskById(m[1]);
+  if (statusOf(s.id) !== 'closed') throw new HttpError(409, 'Пройти заново можно после того, как ведущий закроет задание');
+  if (!retakeOk(s)) throw bad('Это задание нельзя пройти заново: его оценивает ведущий');
+  const { payload, score, detail } = evaluate(s, body);
+  const row = q.answer.get(me.id, s.id);
+  if (!row) q.lateInsert.run(me.id, s.id, JSON.stringify(payload), score, JSON.stringify(detail), now(), score);
+  else if (score > (row.score || 0)) q.retakeBetter.run(JSON.stringify(payload), score, JSON.stringify(detail), now(), me.id, s.id);
+  else q.retakeSame.run(me.id, s.id);
+  logTry(me, s, score);
+  return { ok: true, score, best: Math.max(score, row ? row.score || 0 : 0) };
 });
 
 const MATERIAL_TYPES = {
@@ -728,13 +823,16 @@ const MATERIAL_TYPES = {
 route('GET', /^\/materials\/([\w-]+)$/, ({ req, res, m }) => {
   const mat = MATERIALS.find((x) => x.id === m[1]);
   if (!mat) throw notFound('Материал не найден');
+  if (mat.hostOnly && !isAdmin(req)) throw new HttpError(403, 'Только для ведущего');
   if (!isAdmin(req)) {
     mustBeParticipant(req);
-    if (statusOf('material:' + mat.id) !== 'open') throw new HttpError(403, 'Материал ещё не открыт');
+    // Конспекты дней открыты всегда, но показывают только пройденное. Остальные материалы открывает ведущий.
+    if (!mat.generated && statusOf('material:' + mat.id) !== 'open') throw new HttpError(403, 'Материал ещё не открыт');
   }
   if (mat.generated) {
+    const upTo = isAdmin(req) ? Infinity : liveOf().index;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': 'sandbox' });
-    return res.end(notesHtml(mat.day));
+    return res.end(notesHtml(mat.day, { upTo, withNotes: !!mat.hostOnly }));
   }
   const file = path.join(MATERIALS_DIR, mat.file);
   if (!fs.existsSync(file)) throw notFound('Файл материала не найден на сервере');
@@ -840,6 +938,8 @@ route('GET', /^\/api\/admin\/participant\/(\d+)$/, ({ m }) => {
     answers: q.answersOf.all(p.id).map((r) => ({
       activityId: r.activity_id, payload: JSON.parse(r.payload), score: r.score, detail: JSON.parse(r.detail),
       quality: r.quality ? JSON.parse(r.quality) : null, comment: r.comment, submitted_at: r.submitted_at,
+      attempts: r.attempts, firstScore: r.first_score, retaken: !!r.retaken,
+      history: q.historyOf.all(p.id, r.activity_id).map((h) => ({ n: h.n, score: h.score, at: h.at })),
     })),
   };
 }, true);
@@ -872,6 +972,7 @@ route('POST', /^\/api\/admin\/participant\/(\d+)\/password$/, async ({ m }) => {
 route('DELETE', /^\/api\/admin\/participant\/(\d+)$/, ({ m }) => {
   const id = Number(m[1]);
   q.deleteAnswersOf.run(id);
+  q.deleteLogsOf.run(id);
   q.deleteSessionsOf.run(id);
   q.deleteP.run(id);
   return { ok: true };
@@ -894,6 +995,7 @@ route('POST', /^\/api\/admin\/grade$/, ({ body }) => {
 
 // Удаление ответа: участник сможет ответить заново, пока задание открыто.
 route('DELETE', /^\/api\/admin\/answer\/(\d+)\/([\w-]+)$/, ({ m }) => {
+  q.deleteLog.run(Number(m[1]), m[2]);
   const done = q.deleteAnswer.run(Number(m[1]), m[2]);
   if (!done.changes) throw notFound('Ответ не найден');
   return { ok: true };
@@ -916,7 +1018,7 @@ route('GET', /^\/api\/admin\/export\.csv$/, ({ res }) => {
 
 // Отчёт для организаторов: каждый ответ каждого участника и как он оценён.
 route('GET', /^\/api\/admin\/export-detail\.csv$/, ({ res }) => {
-  const lines = [['ФИО', 'Район или город', 'Урок', 'Задание', 'Ответ', 'Баллы платформы', 'Разбор платформы', 'Оценка ведущего по критериям', 'Комментарий ведущего', 'Итого за задание', 'Максимум', 'Время ответа']];
+  const lines = [['ФИО', 'Район или город', 'Урок', 'Задание', 'Ответ', 'Баллы платформы', 'Разбор платформы', 'Оценка ведущего по критериям', 'Комментарий ведущего', 'Итого за задание', 'Максимум', 'Время ответа', 'Попыток', 'Баллы первой попытки', 'Пройдено после занятия']];
   for (const p of q.participants.all()) {
     for (const r of q.answersOf.all(p.id)) {
       const s = STEP.get(r.activity_id);
@@ -929,6 +1031,7 @@ route('GET', /^\/api\/admin\/export-detail\.csv$/, ({ res }) => {
         detail.map((d) => `${d.label}: ${d.got} из ${d.max}`).join(' | '),
         quality ? (s.rubric || []).map((c) => `${c.label}: ${quality[c.id]} из ${c.max}`).join(' | ') : (rubricMax(s) ? 'не оценено' : ''),
         r.comment, maxOf(s) ? (r.score || 0) + qualitySum(quality) : '', maxOf(s) || '', r.submitted_at,
+        r.attempts, autoMax(s) ? r.first_score : '', r.retaken ? 'да' : 'нет',
       ]);
     }
   }
@@ -938,7 +1041,7 @@ route('GET', /^\/api\/admin\/export-detail\.csv$/, ({ res }) => {
 
 route('POST', /^\/api\/admin\/reset$/, ({ body }) => {
   if (body.confirm !== 'УДАЛИТЬ') throw bad('Для очистки введите слово УДАЛИТЬ');
-  db.exec('DELETE FROM answers; DELETE FROM sessions; DELETE FROM participants; DELETE FROM status;');
+  db.exec('DELETE FROM answers; DELETE FROM attempt_log; DELETE FROM sessions; DELETE FROM participants; DELETE FROM status;');
   loginFailures.clear();
   return { ok: true };
 }, true);

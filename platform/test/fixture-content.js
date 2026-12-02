@@ -54,6 +54,7 @@ module.exports = {
           { id: 'ev', label: 'У каждого указан тип', points: 1, check: { every: 'kind' } },
           { id: 'id', label: 'Идеи не короче 10 знаков', points: 1, check: { field: 'ideas', min: 10 } }],
         rubric: [{ id: 'c1', label: 'Конкретность', max: 2 }, { id: 'c2', label: 'Осознанность', max: 2 }] },
+      { id: 'mp', title: 'Несколько', notes: 'n', kind: 'task', type: 'multi', question: 'Что вы делали?', options: ['Переводил(а)', 'Писал(а) тексты', 'Генерировал(а) картинки'], reveal: 'Разбор' },
     ],
   }],
 };

@@ -142,6 +142,8 @@ async function setStatus(id, status) {
   try { await api('POST', `/api/admin/activity/${id}/status`, { status }); stageKey = ''; await refreshStage(); } catch (e) { fail(e); }
 }
 
+const openIds = new Set(); // прошлые задания, у которых ведущий раскрыл ответы
+
 async function renderConsole() {
   const live = ov.live;
   if (live.index < 0) {
@@ -156,39 +158,64 @@ async function renderConsole() {
     return;
   }
   const meta = ov.steps[live.index];
-  const full = stepById(meta.id);
+  const lessonOf = (id) => ov.lessons.find((l) => l.id === id);
+  const day = lessonOf(meta.lessonId).day;
+  const range = [meta]; // как у участников: на экране один слайд, остальные выбираются слева
   let detail = null;
   if (meta.kind === 'task') detail = await api('GET', '/api/admin/activity/' + meta.id);
-  const key = JSON.stringify([live, meta.status, meta.answered, ov.participants.length, detail && [detail.results, detail.answers, detail.waiting]]);
+  const key = JSON.stringify([live, range.map((x) => [x.status, x.answered, openIds.has(x.id)]), ov.participants.length, detail && [detail.results, detail.answers, detail.waiting]]);
   if (key === stageKey) return;
   stageKey = key;
+  const prevLive = stageEl.dataset.live;
   const isFirst = live.index === 0 && live.frag === 0;
   const isLast = live.index === ov.steps.length - 1 && live.frag >= meta.clicks;
-  const lesson = ov.lessons.find((l) => l.id === meta.lessonId);
-  const body = [];
-  if (meta.kind === 'info') {
-    body.push(h('div', { class: 'preview' }, infoView(full, live.frag)));
-    if (meta.clicks) body.push(h('p', { class: 'muted' }, `Блоков по клику: показано ${live.frag} из ${meta.clicks}.`));
-  } else {
-    body.push(h('div', { class: 'preview' }, taskHeading(full).leads.map((t) => h('p', { class: 'lead' }, t)), meta.status === 'closed' ? null : previewTask(full)),
-      h('p', { class: 'counter' }, h('b', {}, meta.answered), ` из ${ov.participants.length} ответили`));
-    if (meta.status === 'closed') body.push(h('div', { class: 'preview' }, resultsView(detail.step, detail.results, null)));
-    body.push(whoAnswered(full, detail));
+  const full = stepById(meta.id);
+
+  // Ведущий видит тот же конспект, что и участники: объяснения и задания идут подряд, внизу то, что сейчас на экране.
+  const feed = [];
+  let lastLesson = null;
+  for (const m of range) {
+    const st = stepById(m.id);
+    const isLiveStep = m.index === live.index;
+    if (m.lessonId !== lastLesson) { lastLesson = m.lessonId; feed.push(h('h1', { class: 'lesson-head' }, lessonOf(m.lessonId).title)); }
+    const wrap = h('section', { class: 'fstep ' + (m.kind === 'task' ? 'task' : 'info') + (isLiveStep ? ' live' : ''), id: 's-' + m.id });
+    if (m.kind === 'info') {
+      wrap.append(h('h2', {}, st.title), infoView(st, isLiveStep ? live.frag : null));
+    } else if (isLiveStep) {
+      const closed = m.status === 'closed';
+      wrap.append(...taskHeading(st).leads.map((t) => h('p', { class: 'lead' }, t)));
+      if (!closed) wrap.append(previewTask(st));
+      wrap.append(h('p', { class: 'counter' }, h('b', {}, m.answered), ` из ${ov.participants.length} ответили`));
+      if (closed) wrap.append(h('div', { class: 'preview' }, resultsView(detail.step, detail.results, null)));
+      wrap.append(whoAnswered(st, detail));
+    } else {
+      wrap.append(h('h2', {}, taskHeading(st).title),
+        h('p', { class: 'muted' }, `Задание: ${STATUS[m.status]} · ответили ${m.answered} из ${ov.participants.length}`),
+        h('button', { class: 'link', onclick: () => { if (openIds.has(m.id)) openIds.delete(m.id); else openIds.add(m.id); stageKey = ''; refreshStage().catch(fail); } }, openIds.has(m.id) ? 'Скрыть ответы' : 'Показать ответы'));
+      if (openIds.has(m.id)) wrap.append(h('div', { class: 'old', 'data-id': m.id }, h('p', { class: 'muted' }, 'Загрузка…')));
+    }
+    if (isLiveStep && full.notes) wrap.append(h('div', { class: 'notes' }, h('b', {}, 'Заметки ведущего (участники их не видят)'), notesOf(full)));
+    if (isLiveStep && m.kind === 'task' && st.max) wrap.append(rulesView(st));
+    feed.push(wrap);
   }
   const taskBtn = meta.kind !== 'task' ? null : meta.status === 'open'
     ? h('button', { class: 'btn primary', onclick: () => setStatus(meta.id, 'closed') }, full.type === 'form' ? 'Закрыть приём работ' : 'Закрыть и показать результаты')
     : h('button', { class: 'btn', onclick: () => setStatus(meta.id, 'open') }, meta.status === 'closed' ? 'Открыть снова' : 'Открыть для участников');
-  stageEl.replaceChildren(...[
-    h('p', { class: 'eyebrow' }, `${lesson.title} · шаг ${live.index + 1} из ${ov.steps.length}`, meta.kind === 'task' ? ` · ${TYPE_LABEL[meta.type]} · ${STATUS[meta.status]}` : ''),
-    h('h1', {}, meta.kind === 'task' ? taskHeading(full).title : meta.title),
-    h('div', { class: 'controls' },
-      h('button', { class: 'btn', disabled: isFirst, onclick: () => move('prev') }, '← Назад'),
-      h('button', { class: 'btn primary bigbtn', disabled: isLast, onclick: () => move('next') }, 'Дальше →'),
-      taskBtn),
-    full.notes ? h('div', { class: 'notes' }, h('b', {}, 'Заметки ведущего (участники их не видят)'), notesOf(full)) : null,
-    meta.kind === 'task' && full.max ? rulesView(full) : null,
-    ...body,
-  ].filter(Boolean)); // пустые элементы не передаём: replaceChildren превратил бы null в текст «null»
+  const bar = h('div', { class: 'controls bar' },
+    h('button', { class: 'btn', disabled: isFirst, onclick: () => move('prev') }, '← Назад'),
+    h('button', { class: 'btn primary bigbtn', disabled: isLast, onclick: () => move('next') }, 'Дальше →'),
+    taskBtn,
+    h('span', { class: 'muted' }, `День ${day} · шаг ${live.index + 1} из ${ov.steps.length}` + (meta.kind === 'task' ? ` · ${TYPE_LABEL[meta.type]} · ${STATUS[meta.status]}` : '')));
+  stageEl.replaceChildren(bar, ...feed);
+  stageEl.dataset.live = String(live.index);
+  for (const box of stageEl.querySelectorAll('.old')) {
+    const id = box.dataset.id;
+    api('GET', '/api/admin/activity/' + id).then((d) => box.replaceChildren(whoAnswered(stepById(id), d))).catch(() => {});
+  }
+  if (prevLive !== String(live.index)) {
+    const el = document.getElementById('s-' + meta.id);
+    if (el) el.scrollIntoView({ behavior: prevLive === undefined ? 'auto' : 'smooth', block: 'start' });
+  }
 }
 
 // Кто как ответил. Этот список есть только в консоли ведущего: на проекторе и у участников фамилий нет.
@@ -240,7 +267,8 @@ async function openPerson(id, panel, focus) {
       h('p', { class: 'qn' }, TYPE_LABEL[s.type], s.max ? ` · до ${s.max}` : ' · без баллов'),
       h('p', { class: 'qt' }, s.title),
       !ans ? h('p', { class: 'muted' }, 'Нет ответа') : [
-        s.autoMax ? h('p', {}, 'Баллы платформы: ', h('b', {}, ans.score), ` из ${s.autoMax}`) : null,
+        s.autoMax ? h('p', {}, 'Баллы платформы: ', h('b', {}, ans.score), ` из ${s.autoMax}`,
+          ans.attempts > 1 ? ` · попыток ${ans.attempts}, первая ${ans.firstScore}` : '', ans.retaken ? ' · пройдено после занятия' : '') : null,
         s.rubric ? h('p', {}, 'Оценка ведущего: ', h('b', {}, ans.quality ? Object.values(ans.quality).reduce((x, y) => x + y, 0) : 'не поставлена')) : null,
         answerView(s, ans.payload),
         detailView(ans.detail),
@@ -360,13 +388,13 @@ async function renderMaterials() {
   mainEl.className = '';
   mainEl.replaceChildren(
     h('h2', {}, 'Материалы'),
-    h('p', { class: 'muted' }, 'Открытые материалы участники видят в личном кабинете. Конспекты дней собираются из курса сами: в них объяснения без заметок ведущего. Сами задания участники выполняют в разделе «Урок» по ходу занятия.'),
+    h('p', { class: 'muted' }, 'Материалы и задания у участников в одном месте: в разделе «Урок» по ходу занятия. Конспект дня собирается из курса сам и пополняется по мере прохождения. «Сценарий ведущего» — весь день с вашими подсказками, его удобно открыть на втором экране или распечатать.'),
     h('div', { class: 'list' }, ov.materials.map((m) => h('div', { class: 'item' + (m.open ? ' on' : '') },
       h('span', { class: 'title' }, m.title),
-      h('span', { class: 'badge' }, !m.exists ? 'файл не найден' : m.open ? 'открыт участникам' : 'закрыт'),
+      h('span', { class: 'badge' }, m.generated ? (m.hostOnly ? 'только для ведущего' : 'участники видят пройденное') : !m.exists ? 'файл не найден' : m.open ? 'открыт участникам' : 'закрыт'),
       h('span', { class: 'desc' }, m.description || ''),
       h('span', { class: 'controls' },
-        h('button', { class: 'btn', disabled: !m.exists, onclick: () => toggle(m) }, m.open ? 'Закрыть' : 'Открыть участникам'),
+        m.generated ? null : h('button', { class: 'btn', disabled: !m.exists, onclick: () => toggle(m) }, m.open ? 'Закрыть' : 'Открыть участникам'),
         m.exists ? h('a', { class: 'btn', href: '/materials/' + m.id, target: '_blank' }, 'Посмотреть') : null)))));
 }
 

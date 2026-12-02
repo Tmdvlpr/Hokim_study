@@ -97,8 +97,8 @@ function checkTask(s, loc) {
   const t = s.type;
   const scored = ['judge', 'quiz', 'pipeline', 'form'].includes(t) || (t === 'number' && s.fact != null);
   if (scored && !isArr(s.rules, 1, 8)) err('для задания с баллами нужен массив rules (за что баллы)');
-  if (t === 'poll') {
-    if (!isArr(s.options, 2, 5) || !s.options.every(isStr)) err('options: 2–5 непустых вариантов');
+  if (t === 'poll' || t === 'multi') {
+    if (!isArr(s.options, 2, t === 'multi' ? 10 : 5) || !s.options.every(isStr)) err(`options: 2–${t === 'multi' ? 10 : 5} непустых вариантов`);
   } else if (t === 'text') {
     /* без обязательных полей */
   } else if (t === 'number') {

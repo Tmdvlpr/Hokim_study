@@ -5,9 +5,6 @@ const root = document.getElementById('app');
 const ONCE_TYPES = ['judge', 'quiz', 'pipeline'];
 let state = null; // последний ответ /api/state
 let tab = 'lesson'; // lesson | results | materials
-let current = null; // { id, status } — какой шаг сейчас на экране
-let following = true; // экран идёт за ведущим
-let lastLive = '';
 let authShown = false;
 let tabSig = '';
 
@@ -59,55 +56,184 @@ function renderLanding() {
 
 // ---------- Опрос состояния ----------
 
+let viewStep = null; // слайд, который участник листает сам; null — идёт за ведущим
+let viewDay = null; // день, открытый участником; null — день, который ведёт ведущий
+const feedLessons = new Set(); // блоки, для которых в ленте уже есть заголовок
+let feedBox = null; // контейнер ленты шагов
+let topWrap = null;
+let pickWrap = null;
+let jumpBtn = null;
+let feedFor = null; // для какого блока построена лента; '' — занятие не началось
+let lastLiveId = null;
+let refreshing = false;
+const feedItems = new Map(); // id шага → { el, sig }
+const rebuildIds = new Set(); // шаги, которые надо перестроить принудительно (после сохранения ответа)
+const savedIds = new Set(); // шаги, у которых надо показать «Ответ сохранён»
+
 async function tick() {
   if (isPhone() && !phoneOk) { if (!landingShown) renderLanding(); return; }
   let s;
   try { s = await api('GET', '/api/state'); } catch { document.body.classList.add('offline'); return; }
   document.body.classList.remove('offline');
   if (!s.me) {
-    state = null; current = null; lastLive = ''; tabbar.hidden = true;
+    state = null; feedFor = null; feedBox = null; feedItems.clear(); tabbar.hidden = true;
     if (!authShown) renderAuth(s);
     return;
   }
   authShown = false;
   state = s;
   drawTabbar();
-  if (tab === 'lesson') return tickLesson();
+  if (tab === 'lesson') return refreshFeed();
   const sig = JSON.stringify([tab, s.steps.map((x) => [x.id, x.status, x.answered, x.auto, x.quality]), s.materials.map((m) => m.open)]);
   if (sig !== tabSig && !typing()) { tabSig = sig; renderTab(); }
 }
 
-async function tickLesson() {
+// ---------- Лента блока ----------
+// Участник видит блок как конспект: объяснения остаются на странице, а когда ведущий доходит до задания,
+// оно появляется ниже в той же ленте. Страница сама прокручивается к тому, что сейчас на экране у ведущего.
+
+const dayOfLesson = (id) => { const l = state.lessons.find((x) => x.id === id); return l ? l.day : 1; };
+
+function shownDay() {
+  const ls = liveStep();
+  if (viewDay && state.steps.some((x) => x.visible && dayOfLesson(x.lessonId) === viewDay)) return viewDay;
+  viewDay = null;
+  return ls ? dayOfLesson(ls.lessonId) : null;
+}
+
+// Подпись шага. Пока она не изменилась, элемент не перерисовывается и введённое в нём не пропадает.
+function stepSig(meta) {
   const live = state.live;
-  const key = `${live.index}:${live.frag}`;
+  const isLive = meta.index === live.index;
+  if (meta.kind === 'info') return isLive ? `info:L:${live.frag}` : 'info';
+  return `task:${meta.status}:${meta.answered}:${meta.auto}:${meta.quality}${isLive ? ':L' : ''}`;
+}
+
+const nearViewport = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight * 1.2; };
+
+async function refreshFeed() {
+  if (refreshing) return;
   const ls = liveStep();
   if (!ls) { // занятие ещё не началось
-    if (!current || current.id !== null) { current = { id: null }; lastLive = key; renderWaiting(); }
+    if (feedFor !== '') { feedFor = ''; feedBox = null; feedItems.clear(); renderWaiting(); }
     return;
   }
-  if (following) {
-    const moved = key !== lastLive || !current || current.id !== ls.id;
-    // Пока участник печатает ответ, экран не меняем: ниже появится кнопка перехода.
-    if (moved && !(typing() && current && current.id !== null && current.id !== ls.id)) {
-      lastLive = key;
-      return showStep(ls.id);
+  const day = shownDay();
+  const lessonId = 'day' + day;
+  const metas = state.steps.filter((x) => x.visible && dayOfLesson(x.lessonId) === day);
+  const changed = feedFor !== lessonId || !feedBox || rebuildIds.size > 0
+    || metas.some((m) => !feedItems.has(m.id) || feedItems.get(m.id).sig !== stepSig(m));
+  if (!changed) { syncJump(); return; }
+  if (typing() && feedFor === lessonId && rebuildIds.size === 0) return; // не мешаем набирать ответ
+  refreshing = true;
+  try {
+    buildFeed(await api('GET', '/api/feed-day/' + day), metas, ls);
+  } catch { /* связь вернётся на следующем шаге опроса */ } finally { refreshing = false; }
+}
+
+// Слайды: на экране один шаг. По умолчанию это шаг ведущего; кнопками можно листать пройденное.
+function slideIds() { return [...feedItems.keys()]; }
+function currentSlide() {
+  const ids = slideIds();
+  if (viewStep && feedItems.has(viewStep)) return viewStep;
+  return feedFor === 'day' + dayOfLesson(liveStep().lessonId) && lastLiveId && feedItems.has(lastLiveId) ? lastLiveId : ids[0];
+}
+function applyView() {
+  const cur = currentSlide();
+  for (const [id, rec] of feedItems) rec.el.hidden = id !== cur;
+  for (const hd of feedBox.querySelectorAll('.lesson-head')) hd.hidden = true;
+}
+function goSlide(id) { viewStep = id === lastLiveId && feedFor === 'day' + dayOfLesson(liveStep().lessonId) ? null : id; applyView(); pickWrap.replaceChildren(lessonPicker(Number(feedFor.slice(3)))); syncJump(); toTop(); }
+
+function lessonPicker(day) {
+  const live = liveStep();
+  const liveDay = dayOfLesson(live.lessonId);
+  const days = [...new Set(state.steps.filter((x) => x.visible).map((x) => dayOfLesson(x.lessonId)))];
+  const sel = h('select', {}, days.map((d) => h('option', { value: String(d) }, 'День ' + d)));
+  sel.value = String(day);
+  sel.addEventListener('change', () => { viewDay = Number(sel.value) === liveDay ? null : Number(sel.value); viewStep = null; feedFor = null; refreshFeed(); });
+  const ids = slideIds();
+  const cur = currentSlide();
+  const i = ids.indexOf(cur);
+  const toc = state.lessons
+    .filter((l) => l.day === day && state.steps.some((x) => x.visible && x.lessonId === l.id))
+    .map((l) => { const first = state.steps.find((x) => x.visible && x.lessonId === l.id); return h('button', { class: 'link', onclick: () => goSlide(first.id) }, l.title); });
+  return h('div', { class: 'picker' },
+    h('label', {}, 'День', sel),
+    h('button', { class: 'btn', disabled: i <= 0, onclick: () => goSlide(ids[i - 1]) }, '← Назад'),
+    h('span', { class: 'muted' }, `Слайд ${i + 1} из ${ids.length}`),
+    h('button', { class: 'btn', disabled: i < 0 || i >= ids.length - 1, onclick: () => goSlide(ids[i + 1]) }, 'Вперёд →'),
+    day === liveDay && cur === lastLiveId
+      ? h('span', { class: 'muted' }, 'Идёт вслед за ведущим')
+      : h('button', { class: 'btn primary', onclick: () => { if (day !== liveDay) { viewDay = null; viewStep = null; feedFor = null; refreshFeed(); } else goSlide(lastLiveId); } }, 'К слайду ведущего'),
+    h('a', { href: `/materials/day${day}-notes`, target: '_blank', rel: 'noopener' }, 'Печатная версия конспекта'),
+    ...(toc.length > 1 ? [h('div', { class: 'toc' }, h('span', { class: 'muted' }, 'Темы:'), ...toc)] : []));
+}
+
+function stepEl(item, meta) {
+  const isLive = meta.index === state.live.index;
+  const wrap = h('section', { class: `fstep ${meta.kind === 'task' ? 'task' : 'info'}${isLive ? ' live' : ''}`, id: 's-' + meta.id });
+  if (meta.kind === 'info') {
+    wrap.append(h('h2', {}, item.step.title), infoView(item.step, isLive ? state.live.frag : null));
+  } else {
+    const wasSaved = savedIds.has(meta.id);
+    savedIds.delete(meta.id);
+    wrap.append(taskPage(item, { saved: wasSaved }));
+  }
+  return wrap;
+}
+
+function buildFeed(feed, metas, ls) {
+  const lessonId = 'day' + feed.day;
+  const first = feedFor !== lessonId || !feedBox;
+  const oldLive = lastLiveId && feedItems.get(lastLiveId) ? feedItems.get(lastLiveId).el : null;
+    if (first) {
+    feedItems.clear();
+    feedLessons.clear();
+    feedFor = lessonId;
+    feedBox = h('div', { class: 'feed' });
+    topWrap = h('div', {});
+    pickWrap = h('div', {});
+    jumpBtn = h('button', { class: 'jump', hidden: true, onclick: () => scrollToLive(true) }, '↓ К шагу ведущего');
+    root.replaceChildren(topWrap, pickWrap, feedBox, jumpBtn);
+  }
+  topWrap.replaceChildren(...topbar(ls));
+  const titleOf = new Map(feed.lessons.map((l) => [l.id, l.title]));
+  const byId = new Map(metas.map((m) => [m.id, m]));
+  for (const item of feed.steps) {
+    const meta = byId.get(item.id);
+    if (!meta) continue;
+    const sig = stepSig(meta);
+    const old = feedItems.get(item.id);
+    if (old && old.sig === sig && !rebuildIds.has(item.id)) continue;
+    const el = stepEl(item, meta);
+    if (old) old.el.replaceWith(el);
+    else {
+      if (!feedLessons.has(item.lessonId)) {
+        feedLessons.add(item.lessonId);
+        feedBox.append(h('h1', { class: 'lesson-head', id: 'l-' + item.lessonId }, titleOf.get(item.lessonId) || ''));
+      }
+      feedBox.append(el);
     }
+    feedItems.set(item.id, { el, sig });
   }
-  if (current && current.id) {
-    const cs = state.steps.find((x) => x.id === current.id);
-    if (cs && cs.kind === 'task' && cs.status !== current.status && !typing()) return showStep(current.id);
-  }
-  syncFollowBar();
+  rebuildIds.clear();
+  const liveMoved = lastLiveId !== ls.id;
+  lastLiveId = ls.id;
+  if (liveMoved && viewStep && !feedItems.has(viewStep)) viewStep = null;
+  applyView();
+  pickWrap.replaceChildren(lessonPicker(feed.day));
+  if (first || (liveMoved && !viewStep)) toTop();
+  syncJump();
 }
 
-function syncFollowBar() {
-  const bar = document.getElementById('follow');
-  if (!bar) return;
-  const ls = liveStep();
-  bar.hidden = !(ls && current && current.id !== ls.id);
-}
+function scrollToLive() { if (lastLiveId) goSlide(lastLiveId); }
 
-// ---------- Показ шага ----------
+// Кнопка «К шагу ведущего» появляется, когда шаг ведущего ушёл за пределы экрана.
+function syncJump() { if (jumpBtn) jumpBtn.hidden = true; }
+window.addEventListener('scroll', () => { if (tab === 'lesson') syncJump(); }, { passive: true });
+
+// ---------- Показ шагов ----------
 
 function renderWaiting() {
   root.replaceChildren(
@@ -130,39 +256,6 @@ function topbar(step) {
   ];
 }
 
-function followBar() {
-  return h('div', { class: 'follow', id: 'follow', hidden: true },
-    h('span', {}, 'Ведущий перешёл на другой шаг.'),
-    h('button', { class: 'btn primary', onclick: () => { following = true; lastLive = ''; tickLesson(); toTop(); } }, 'К шагу ведущего'));
-}
-
-async function showStep(id, opts = {}) {
-  let d;
-  try { d = await api('GET', '/api/step/' + id); } catch (e) {
-    if (e.status === 403 && liveStep() && id !== liveStep().id) { following = true; return showStep(liveStep().id); }
-    return;
-  }
-  const meta = state.steps.find((x) => x.id === id);
-  current = { id, status: d.status || null };
-  const visible = state.steps.filter((x) => x.visible);
-  const at = visible.findIndex((x) => x.id === id);
-  const go = (to) => { following = to.id === (liveStep() || {}).id; showStep(to.id); toTop(); };
-  const nav = h('div', { class: 'controls' },
-    at > 0 ? h('button', { class: 'btn', onclick: () => go(visible[at - 1]) }, '← Предыдущий шаг') : null,
-    at >= 0 && at < visible.length - 1 ? h('button', { class: 'btn', onclick: () => go(visible[at + 1]) }, 'Следующий шаг →') : null);
-  const frag = d.step.kind === 'info' && liveStep() && liveStep().id === id ? state.live.frag : null;
-  root.replaceChildren(
-    ...topbar(meta),
-    followBar(),
-    d.step.kind === 'info' ? infoPage(d.step, frag) : taskPage(d, opts),
-    h('div', { style: 'margin-top:28px' }, nav));
-  syncFollowBar();
-}
-
-function infoPage(step, frag) {
-  return h('div', {}, h('p', { class: 'eyebrow' }, 'Объяснение'), h('h1', {}, step.title), infoView(step, frag));
-}
-
 // ---------- Задание ----------
 
 function taskPage(d, opts) {
@@ -173,7 +266,25 @@ function taskPage(d, opts) {
     h('h1', {}, hd.title),
     hd.leads.map((t) => h('p', { class: 'lead' }, t)),
     rulesView(s),
-    d.status === 'closed' ? closedView(d) : openView(d, opts));
+    d.status === 'closed' ? (retaking.has(s.id) ? retakeView(d) : closedView(d)) : openView(d, opts));
+}
+
+// Пройти задание заново: участник сам исправляет баллы, в зачёт идёт лучший результат.
+const retaking = new Set();
+
+function retakeButton(d) {
+  if (!d.canRetake) return null;
+  return h('div', { class: 'retake' },
+    h('p', { class: 'muted' }, 'Можно пройти заново: в зачёт пойдёт лучший результат, ниже он не станет.'),
+    h('button', { class: 'btn', onclick: () => { retaking.add(d.step.id); rebuildIds.add(d.step.id); refreshFeed(); } },
+      d.answer ? 'Пройти заново' : 'Пройти сейчас'));
+}
+
+function retakeView(d) {
+  return h('div', {},
+    h('p', { class: 'okmsg' }, 'Новая попытка. В зачёт пойдёт лучший результат.'),
+    inputView({ ...d, answer: null }, { retake: true }),
+    h('button', { class: 'btn', onclick: () => { retaking.delete(d.step.id); rebuildIds.add(d.step.id); refreshFeed(); } }, 'Отмена'));
 }
 
 function openView(d, opts) {
@@ -200,8 +311,18 @@ function closedView(d) {
   const out = [];
   if (!a) out.push(h('p', { class: 'muted' }, 'Задание закрыто. Вы на него не ответили.'));
   if (a && s.autoMax > 0) {
-    out.push(h('p', { class: 'score' }, 'Баллы платформы: ', h('b', {}, a.auto), ` из ${s.autoMax}`), detailView(a.detail));
+    out.push(h('p', { class: 'score' }, a.attempts > 1 ? 'Лучший результат: ' : 'Баллы платформы: ', h('b', {}, a.auto), ` из ${s.autoMax}`), detailView(a.detail));
+    if (a.history && a.history.length > 1) {
+      const best = Math.max(...a.history.map((x) => x.score || 0));
+      out.push(h('div', { class: 'history' }, h('p', { class: 'muted' }, `История попыток (${a.history.length}):`),
+        ...a.history.map((x) => h('div', { class: 'hrow' },
+          h('span', {}, `Попытка ${x.n}`),
+          h('span', { class: 'hbar' }, h('i', { style: `width:${Math.round(100 * (x.score || 0) / s.autoMax)}%` })),
+          h('span', { class: x.score === best ? 'hbest' : '' }, `${x.score} из ${s.autoMax}`)))));
+    } else if (a.attempts > 1) out.push(h('p', { class: 'muted' }, `Попыток: ${a.attempts}. Первая попытка: ${a.firstScore} из ${s.autoMax}.`));
+    else if (a.retaken) out.push(h('p', { class: 'muted' }, 'Пройдено после занятия.'));
   }
+  out.push(retakeButton(d));
   if (a && s.type === 'form') out.push(h('h3', { class: 'b-h' }, 'Ваша работа'), formReadonly(s, a.payload));
   if (a) out.push(qualityView(s, a));
   if (s.type !== 'form') out.push(resultsView(s, d.results, a ? a.payload : null));
@@ -213,6 +334,18 @@ function optionButtons(options, picked, key) {
   const wrap = h('div', { class: 'opts' });
   const draw = () => wrap.replaceChildren(...options.map((o, i) =>
     h('button', { class: 'opt' + (picked[key] === i ? ' sel' : ''), onclick: () => { picked[key] = i; draw(); } }, o)));
+  draw();
+  return wrap;
+}
+
+// Несколько вариантов сразу: picked — множество отмеченных номеров.
+function multiButtons(options, picked) {
+  const wrap = h('div', { class: 'opts' });
+  const draw = () => wrap.replaceChildren(...options.map((o, i) =>
+    h('button', {
+      class: 'opt' + (picked.has(i) ? ' sel' : ''),
+      onclick: () => { if (picked.has(i)) picked.delete(i); else picked.add(i); draw(); },
+    }, (picked.has(i) ? '✓ ' : '☐ ') + o)));
   draw();
   return wrap;
 }
@@ -363,6 +496,10 @@ function inputView(d, opts) {
     const picked = { v: prev ? prev.choice : null };
     nodes = [optionButtons(s.options, picked, 'v')];
     collect = () => ({ choice: picked.v });
+  } else if (s.type === 'multi') {
+    const picked = new Set(prev ? prev.choices : []);
+    nodes = [h('p', { class: 'muted' }, 'Можно отметить несколько вариантов.'), multiButtons(s.options, picked)];
+    collect = () => ({ choices: [...picked] });
   } else if (s.type === 'text') {
     const t = h('textarea', { rows: 4, maxlength: s.maxLength || 300, placeholder: s.placeholder });
     t.value = prev ? prev.text : '';
@@ -400,14 +537,16 @@ function inputView(d, opts) {
     btn.disabled = true;
     err.textContent = '';
     try {
-      await api('POST', '/api/answer/' + s.id, collect());
+      await api('POST', (opts && opts.retake ? '/api/retake/' : '/api/answer/') + s.id, collect());
     } catch (e) {
       err.textContent = e.message;
       btn.disabled = false;
       return;
     }
+    if (opts && opts.retake) retaking.delete(s.id);
+    else savedIds.add(s.id);
+    rebuildIds.add(s.id);
     await tick();
-    if (current && current.id === s.id) showStep(s.id, { saved: true });
   });
   const feedback = d.answer && s.type === 'form' ? [h('h3', { class: 'b-h' }, `Полнота: ${d.answer.auto} из ${s.autoMax}`), detailView(d.answer.detail), qualityView(s, d.answer)] : null;
   return h('div', {}, nodes,
@@ -424,8 +563,8 @@ function renderTab() {
 
 function drawTabbar() {
   tabbar.hidden = false;
-  tabbar.replaceChildren(...[['lesson', 'Урок'], ['results', 'Мои результаты'], ['materials', 'Материалы']].map(([id, t]) =>
-    h('button', { class: tab === id ? 'on' : '', onclick: () => { tab = id; tabSig = ''; if (id === 'lesson') { lastLive = ''; current = null; } tick(); toTop(); } }, t)));
+  tabbar.replaceChildren(...[['lesson', 'Конспект'], ['results', 'Мои результаты'], ['materials', 'Материалы']].map(([id, t]) =>
+    h('button', { class: tab === id ? 'on' : '', onclick: () => { tab = id; tabSig = ''; if (id === 'lesson') { feedFor = null; } tick(); toTop(); } }, t)));
 }
 
 function renderResults() {
