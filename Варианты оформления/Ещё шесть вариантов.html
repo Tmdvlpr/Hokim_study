@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ещё шесть вариантов оформления</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #d9d6cf; font: 16px/1.45 "Segoe UI", system-ui, Arial, sans-serif; color: #222; }
+.intro { max-width: 1280px; margin: 0 auto; padding: 24px 24px 4px; }
+.intro h1 { margin: 0 0 6px; font-size: 28px; }
+.grid { max-width: 1280px; margin: 0 auto; padding: 12px 24px 48px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.vh h2 { margin: 0; font-size: 20px; }
+.vh p { margin: 2px 0 10px; color: #555; font-size: 14px; }
+.screen { border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.15); min-height: 470px; }
+
+/* общий каркас экрана */
+.top { display: flex; align-items: center; gap: 14px; padding: 12px 22px; font-size: 14px; }
+.top .steps { margin-left: auto; display: flex; gap: 5px; }
+.top .steps i { width: 26px; height: 6px; border-radius: 3px; display: block; }
+.body { padding: 26px 28px 30px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+h3 { font-size: 32px; line-height: 1.12; margin: 6px 0 10px; }
+.lead { font-size: 16px; margin: 0 0 16px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.card { padding: 11px; font-size: 14px; }
+.card b { display: block; margin-bottom: 3px; font-size: 15px; }
+.exp { padding: 16px; }
+.exp h4 { margin: 0 0 4px; font-size: 17px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 12px; }
+.chip { padding: 5px 12px; font-size: 14px; cursor: pointer; }
+.btn { border: 0; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Г. Газета */
+.g { background: #F6F3EC; color: #141414; font-family: Georgia, "PT Serif", serif; }
+.g .top { border-bottom: 3px double #141414; font-family: "Segoe UI", Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.g .steps i { background: #cfcabc; border-radius: 0; } .g .steps i.on { background: #C8102E; }
+.g .eyebrow { color: #C8102E; font-family: "Segoe UI", Arial, sans-serif; }
+.g h3 { font-size: 46px; letter-spacing: -.02em; border-bottom: 1px solid #141414; padding-bottom: 8px; }
+.g .card { border-top: 2px solid #141414; background: transparent; padding: 8px 0 0; }
+.g .exp { border: 1px solid #141414; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+.g .chip { border: 1px solid #141414; background: #fff; } .g .chip.on { background: #141414; color: #fff; }
+.g .btn { background: #C8102E; color: #fff; }
+
+/* Д. Госсервис */
+.d { background: #F2F5F9; color: #12263F; }
+.d .top { background: #0B5FBF; color: #fff; }
+.d .steps i { background: rgba(255,255,255,.35); border-radius: 2px; } .d .steps i.on { background: #fff; }
+.d .eyebrow { color: #0B5FBF; }
+.d .card { background: #fff; border: 1px solid #D5DEE9; border-radius: 8px; }
+.d .exp { background: #fff; border: 1px solid #D5DEE9; border-left: 5px solid #1F8F4E; border-radius: 8px; }
+.d .chip { border: 1px solid #B9C7D8; border-radius: 6px; background: #fff; } .d .chip.on { background: #E6F0FB; border-color: #0B5FBF; color: #0B5FBF; font-weight: 600; }
+.d .btn { background: #0B5FBF; color: #fff; border-radius: 6px; }
+
+/* Е. Игровой */
+.e { background: #FFFDF5; color: #1C1B33; }
+.e .top { background: #fff; border-bottom: 2px solid #ECE8D8; }
+.e .steps i { background: #ECE8D8; height: 10px; width: 30px; border-radius: 5px; } .e .steps i.on { background: #58CC02; }
+.e .eyebrow { color: #1CB0F6; }
+.e h3 { font-weight: 800; }
+.e .card { background: #fff; border: 2px solid #ECE8D8; border-bottom-width: 5px; border-radius: 16px; }
+.e .exp { background: #E8F7FF; border: 2px solid #1CB0F6; border-radius: 20px; }
+.e .chip { background: #fff; border: 2px solid #D5D0BC; border-bottom-width: 4px; border-radius: 14px; font-weight: 600; } .e .chip.on { background: #DDF4FF; border-color: #1CB0F6; color: #0F7DB5; }
+.e .btn { background: #58CC02; color: #fff; border-radius: 14px; box-shadow: 0 5px 0 #46A302; width: 100%; padding: 13px; font-size: 16px; text-transform: uppercase; letter-spacing: .05em; }
+
+/* Ж. Учебная доска */
+.z { background: #F8F5E9; color: #23324A; background-image: linear-gradient(#E6E0C8 1px, transparent 1px), linear-gradient(90deg, #E6E0C8 1px, transparent 1px); background-size: 26px 26px; font-family: "Segoe Print", "Comic Sans MS", "Segoe UI", sans-serif; }
+.z .top { background: #23324A; color: #F8F5E9; font-family: "Segoe UI", Arial, sans-serif; }
+.z .steps i { background: rgba(255,255,255,.3); } .z .steps i.on { background: #FFD25E; }
+.z .eyebrow { color: #D1452B; font-family: "Segoe UI", Arial, sans-serif; }
+.z h3 { text-decoration: underline wavy #FFD25E; text-underline-offset: 8px; }
+.z .card { background: #FFF9C4; box-shadow: 2px 3px 0 rgba(0,0,0,.15); transform: rotate(-1deg); }
+.z .card:nth-child(2) { background: #FFE0D2; transform: rotate(1deg); } .z .card:nth-child(3) { background: #D9F0E1; transform: rotate(-.5deg); }
+.z .exp { background: #fff; border: 2px dashed #23324A; border-radius: 6px; }
+.z .chip { border: 2px solid #23324A; border-radius: 4px; background: #fff; } .z .chip.on { background: #FFD25E; }
+.z .btn { background: #23324A; color: #fff; border-radius: 4px; }
+
+/* З. Воздух */
+.w { background: #fff; color: #1A1A1A; }
+.w .top { color: #8A8A8A; padding: 18px 40px; }
+.w .steps i { background: #E8E8E8; } .w .steps i.on { background: #1A1A1A; }
+.w .body { padding: 36px 56px 44px; }
+.w .eyebrow { color: #8A8A8A; font-weight: 600; }
+.w h3 { font-size: 44px; font-weight: 600; letter-spacing: -.03em; }
+.w .lead { color: #4A4A4A; font-size: 18px; max-width: 520px; }
+.w .card { padding: 0 10px 0 0; }
+.w .card b { font-weight: 600; }
+.w .exp { background: #F6F6F4; border-radius: 16px; padding: 22px; }
+.w .chip { background: #fff; border: 1px solid #DADAD6; border-radius: 999px; } .w .chip.on { background: #1A1A1A; color: #fff; border-color: #1A1A1A; }
+.w .btn { background: #E4572E; color: #fff; border-radius: 999px; padding: 11px 24px; }
+
+/* И. Плакат */
+.p { background: #FFE14D; color: #111; }
+.p .top { background: #111; color: #FFE14D; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.p .steps i { background: #444; border-radius: 0; } .p .steps i.on { background: #FFE14D; }
+.p .eyebrow { background: #111; color: #FFE14D; display: inline-block; padding: 3px 9px; }
+.p h3 { font-size: 52px; font-weight: 900; text-transform: uppercase; line-height: 1; letter-spacing: -.02em; }
+.p .lead { font-weight: 600; }
+.p .card { background: #fff; border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
+.p .card:nth-child(2) { background: #FF5A36; color: #fff; } .p .card:nth-child(3) { background: #2D6BFF; color: #fff; }
+.p .exp { background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111; }
+.p .chip { border: 2px solid #111; background: #fff; font-weight: 700; } .p .chip.on { background: #111; color: #FFE14D; }
+.p .btn { background: #FF5A36; color: #fff; border: 3px solid #111; box-shadow: 4px 4px 0 #111; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Ещё шесть вариантов оформления</h1>
+  <p>Тот же экран урока «ИИ простыми словами», но характер у каждого свой. Кнопки-варианты в опыте можно нажимать. Назовите одну букву или напишите, что взять из какого.</p>
+</div>
+<div class="grid">
+
+<section><div class="vh"><h2>Г. Газета</h2><p>чёрный текст на бумаге, один красный акцент, крупные заголовки с засечками, строгие линии</p></div>
+<div class="screen g">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Ответить</button></div></div>
+</div></section>
+
+<section><div class="vh"><h2>Д. Госсервис</h2><p>как кабинет госуслуг: синий, чёткие карточки, зелёный для «верно», ничего лишнего</p></div>
+<div class="screen d">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Ответить</button></div></div>
+</div></section>
+
+<section><div class="vh"><h2>Е. Игровой</h2><p>как языковые приложения: крупные объёмные кнопки, яркий прогресс, зелёный и голубой на тёплом фоне</p></div>
+<div class="screen e">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Проверить</button></div></div>
+</div></section>
+
+<section><div class="vh"><h2>Ж. Учебная доска</h2><p>клетчатая бумага, цветные стикеры, рукописный шрифт для примеров, тёмно-синий верх</p></div>
+<div class="screen z">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Ответить</button></div></div>
+</div></section>
+
+<section><div class="vh"><h2>З. Воздух</h2><p>почти белый экран, много пустого места, серый текст, один тёплый акцент, ничего не отвлекает</p></div>
+<div class="screen w">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Ответить</button></div></div>
+</div></section>
+
+<section><div class="vh"><h2>И. Плакат</h2><p>жёлтый, чёрный, красный и синий блоки, жирные заголовки, резкие тени: громко и запоминается</p></div>
+<div class="screen p">
+  <div class="top"><span>Основы ИИ · День 1</span><span>Блок 2 из 7</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+  <div class="body"><div class="eyebrow">Шаг 2 · Объяснение</div><h3>ИИ уже рядом с вами</h3>
+  <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц, чат-ассистент. Всё это программы, которые научились на примерах, а не по правилам.</p>
+  <div class="cards"><div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div><div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div><div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах</div></div>
+  <div class="exp"><h4>Опыт: где здесь ИИ?</h4><div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span></div><button class="btn">Ответить</button></div></div>
+</div></section>
+
+</div>
+<script>
+document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('on'); }); });
+</script>
+</body>
+</html>

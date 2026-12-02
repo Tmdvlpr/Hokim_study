@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>QR-код</title>
+<style>
+html, body { margin: 0; height: 100%; background: #fff; display: grid; place-items: center; }
+svg { width: 94vmin; height: 94vmin; }
+</style>
+</head>
+<body>
+<div id="q"></div>
+<!-- Страница открывается только в изолированной рамке панели ведущего. Адрес для кода передаётся после знака #. -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(function () {
+  var url = decodeURIComponent(location.hash.slice(1));
+  if (!window.qrcode || !url) return;
+  var q = qrcode(0, 'M');
+  q.addData(url);
+  q.make();
+  document.getElementById('q').innerHTML = q.createSvgTag(8, 16);
+})();
+</script>
+</body>
+</html>

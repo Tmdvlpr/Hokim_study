@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Семинар ИИ — три варианта подачи</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Inter:wght@400;600&display=swap">
+<style>*{margin:0}html,body{height:100%;background:#111;overflow:hidden}body{font:32px/1.2 sans-serif}#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}#stage>section{position:absolute;left:0;top:0;width:1920px!important;height:1080px!important;overflow:hidden!important;box-sizing:border-box!important;isolation:isolate;visibility:hidden}#stage>section.on{visibility:visible}aside{display:none!important}h1{font-size:96px;font-weight:600}h2{font-size:64px;font-weight:600}h3{font-size:44px;font-weight:600}p,li,h1,h2,h3,td,th{overflow-wrap:break-word}x-shape,x-icon{display:block}#notes{position:fixed;left:0;right:0;bottom:0;max-height:38%;overflow:auto;background:rgba(0,0,0,.88);color:#fff;font:20px/1.5 Arial,sans-serif;padding:16px 24px;white-space:pre-wrap;display:none;z-index:9}#hint{position:fixed;right:12px;top:8px;color:#888;font:13px Arial,sans-serif;z-index:9}
+section { padding:128px; background:#F7F5EF; color:#14233A; font-family:'Inter', Arial, sans-serif; }
+section.alt { background:#ECE7DA; }
+section.dark { background:#14233A; color:#F7F5EF; }
+section.accent { background:#B84A12; color:#FBF8F2; }
+
+h1 { font-family:'Manrope', Arial, sans-serif; font-size:120px; font-weight:800; line-height:1.08; margin:0; }
+h2 { font-family:'Manrope', Arial, sans-serif; font-size:72px; font-weight:700; line-height:1.12; margin:0; }
+h3 { font-family:'Manrope', Arial, sans-serif; font-size:44px; font-weight:700; line-height:1.2; margin:0; }
+p { font-size:32px; line-height:1.4; margin:0; }
+
+.eyebrow { font-size:24px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#B84A12; margin-bottom:32px; }
+.dark .eyebrow { color:#F2A26B; }
+.accent .eyebrow { color:#FBF8F2; }
+.lead { font-size:44px; line-height:1.35; margin-top:56px; color:#4A5568; }
+.dark .lead { color:#B9C4D4; }
+.soft { color:#4A5568; }
+.dark .soft { color:#B9C4D4; }
+
+.row { display:flex; flex-direction:row; gap:48px; margin-top:64px; }
+.card { flex:1; background:#ECE7DA; border-radius:24px; padding:48px; display:flex; flex-direction:column; gap:24px; }
+.card.navy { background:#14233A; color:#F7F5EF; }
+.card .cardtext { font-size:32px; line-height:1.4; }
+.quote { background:#ECE7DA; border-radius:24px; padding:48px 56px; margin-top:56px; font-size:44px; line-height:1.35; }
+.answer { margin-top:48px; display:flex; flex-direction:row; gap:32px; }
+.tag { background:#14233A; color:#F7F5EF; border-radius:20px; padding:28px 36px; font-size:32px; line-height:1.3; flex:1; }
+.tag .taglabel { font-size:24px; color:#F2A26B; font-weight:600; }
+
+.bignum { font-family:'Manrope', Arial, sans-serif; font-size:120px; font-weight:800; line-height:1; color:#B84A12; }
+.numrow { display:flex; flex-direction:row; gap:56px; align-items:center; margin-top:72px; }
+.numtext { font-size:44px; line-height:1.35; flex:1; }
+
+.flow { display:flex; flex-direction:row; align-items:center; gap:28px; margin-top:56px; }
+.flowlabel { font-size:24px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#B84A12; width:260px; }
+.box { background:#ECE7DA; border-radius:20px; padding:28px 36px; font-size:32px; line-height:1.3; }
+.box.hot { background:#14233A; color:#F7F5EF; }
+.box.out { background:#B84A12; color:#FBF8F2; font-weight:600; }
+.arr { font-size:44px; color:#B84A12; font-weight:600; }
+.stack { display:flex; flex-direction:column; gap:20px; }
+.caption { font-size:32px; line-height:1.4; color:#4A5568; margin-top:56px; }
+
+.statement { font-family:'Manrope', Arial, sans-serif; font-size:120px; font-weight:800; line-height:1.1; }
+.statement .hl { color:#F2A26B; }
+.hero { font-family:'Manrope', Arial, sans-serif; font-size:120px; font-weight:800; line-height:1; color:#F2A26B; }
+.sub { font-size:44px; line-height:1.35; margin-top:48px; }
+
+table { width:100%; border-collapse:collapse; margin-top:56px; }
+th { font-family:'Manrope', Arial, sans-serif; font-size:32px; font-weight:700; text-align:left; padding:20px 24px; border-bottom:3px solid #14233A; }
+td { font-size:32px; line-height:1.35; padding:24px; border-bottom:1px solid #CFC8B8; vertical-align:top; }
+td.rowhead { font-weight:600; color:#B84A12; }
+
+.fragment { opacity:0; }
+.fragment.visible { opacity:1; }
+</style></head><body>
+<div id="hint">← → листать · N заметки · F на весь экран</div>
+<div id="stage">
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">Семинар для советников хокимов · Основы ИИ</p>
+<h1>Три варианта подачи</h1>
+<p class="lead">Один и тот же фрагмент первого дня показан тремя способами. Выбираем один для всего семинара.</p>
+<aside>Фрагмент во всех трёх вариантах одинаковый: ИИ простыми словами, как машина учится, задача классификации. Меняется только способ подачи. В каждом варианте на слайде мало текста, а подсказка ведущему устроена по-своему.</aside>
+</section>
+<section id="a-intro" class="alt" data-transition="fade">
+<p class="eyebrow">Вариант А</p>
+<h2>Вопрос залу, ответ по клику</h2>
+<p class="lead">На слайде вопрос. Зал отвечает, вы открываете ответ. Сценарий держать в голове не нужно: вопрос сам ведёт разговор.</p>
+<aside>Как работает: читаете вопрос со слайда, даёте залу 20–30 секунд, собираете два-три ответа, потом клик. Ответ на экране подводит итог вместо вас.</aside>
+</section>
+<section id="a1" data-transition="fade">
+<h2>Как объяснить компьютеру, что обращение срочное?</h2>
+<div class="row fragment">
+<div class="card"><h3>По правилам</h3><p class="cardtext">Человек пишет: если в тексте есть «авария», то срочно.</p></div>
+<div class="card navy"><h3>На примерах</h3><p class="cardtext">Машине показывают тысячу уже разобранных обращений. Признаки она находит сама.</p></div>
+</div>
+<aside>Вопрос залу: как бы вы сами это объяснили? Обычно предлагают слова-маркеры, это и есть правила.
+После клика: правила пишет человек, и они ломаются на «у нас всё течёт уже неделю», где слова «авария» нет. ИИ учится на примерах, это и есть машинное обучение.</aside>
+</section>
+<section id="a2" data-transition="fade">
+<h2>Модель верно разобрала 90 обращений из 100. Это хорошо?</h2>
+<div class="numrow fragment">
+<p class="bignum">10</p>
+<p class="numtext">обращений ушли не тому ведомству. Модель ошибается всегда. Вопрос в том, кто и как это заметит.</p>
+</div>
+<aside>Вопрос залу: 90% — это хорошо или плохо? Пусть поспорят.
+После клика: точность 90% означает 10 ошибок на каждые 100. При 1000 обращений в месяц это 100 ошибок. Вывод: рядом с моделью всегда нужен человек или проверка.</aside>
+</section>
+<section id="a3" data-transition="fade">
+<h2>Куда отправить это обращение?</h2>
+<p class="quote">«В нашем доме третий день нет воды, а в махалле никто не отвечает»</p>
+<div class="answer fragment">
+<p class="tag"><span class="taglabel">Тема</span><br>Водоснабжение</p>
+<p class="tag"><span class="taglabel">Куда</span><br>Водоканал</p>
+<p class="tag"><span class="taglabel">Срочность</span><br>Высокая</p>
+</div>
+<p class="caption fragment">Это классификация: отнести к одной из известных категорий.</p>
+<aside>Вопрос залу: тема, ведомство, срочность? Они отвечают за пять секунд.
+Первый клик: вы только что решили задачу классификации. Второй клик: определение. Категории известны заранее, модель только выбирает одну из них. Дальше демонстрация в ассистенте на 10 обращениях.</aside>
+</section>
+<section id="b-intro" class="alt" data-transition="fade">
+<p class="eyebrow">Вариант Б</p>
+<h2>Схема, которая строится по клику</h2>
+<p class="lead">Каждый клик добавляет один элемент. Что появилось на экране, о том и говорите. Слов на слайде почти нет, только подписи.</p>
+<aside>Как работает: схема заменяет сценарий. Порядок рассказа зашит в порядок кликов, поэтому забыть или перепутать шаг нельзя.</aside>
+</section>
+<section id="b1" data-transition="fade">
+<h2>Два способа научить программу</h2>
+<div class="flow">
+<p class="flowlabel">Обычная программа</p>
+<p class="box">Правила от человека</p>
+<p class="arr">→</p>
+<p class="box">Программа</p>
+<p class="arr">→</p>
+<p class="box out">Ответ</p>
+</div>
+<div class="flow fragment">
+<p class="flowlabel">ИИ</p>
+<p class="box">Примеры с ответами</p>
+<p class="arr">→</p>
+<p class="box hot">Обучение</p>
+<p class="arr">→</p>
+<p class="box">Модель</p>
+<p class="arr">→</p>
+<p class="box out">Ответ</p>
+</div>
+<p class="caption fragment">Правила в модели никто не писал. Она вывела их из примеров.</p>
+<aside>Первая строка: так работает привычная программа, например калькулятор налога. Человек заранее прописал каждое правило.
+Клик: у ИИ вместо правил примеры с правильными ответами. Клик: главный вывод.</aside>
+</section>
+<section id="b2" data-transition="fade">
+<h2>Как машина учится</h2>
+<div class="flow">
+<p class="box">1000 обращений<br>с готовыми ответами</p>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="stack fragment" data-fragment-index="1">
+<p class="box hot">800: на них модель учится</p>
+<p class="box">200: на них её проверяют</p>
+</div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<p class="box out fragment" data-fragment-index="2">180 из 200 верно</p>
+</div>
+<div class="numrow fragment" data-fragment-index="3">
+<p class="bignum">90%</p>
+<p class="numtext">Это и есть «точность». Остальные 20 обращений модель разобрала неправильно.</p>
+</div>
+<aside>Старт: всё начинается с примеров, где правильный ответ уже известен.
+Клик 1: примеры делят на две части. Проверочные модель не видит, как билеты на экзамене.
+Клик 2: считаем, сколько проверочных она разобрала верно.
+Клик 3: 180 из 200 — это 90%. Модель ошибается всегда, вопрос только как часто.</aside>
+</section>
+<section id="b3" data-transition="fade">
+<p class="eyebrow">Задача 1</p>
+<h2>Классификация</h2>
+<div class="flow">
+<p class="box">Обращение:<br>«третий день нет воды»</p>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<p class="box hot fragment" data-fragment-index="1">Модель</p>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="stack fragment" data-fragment-index="2">
+<p class="box">Дороги</p>
+<p class="box out">Водоснабжение (выбрано)</p>
+<p class="box">Здравоохранение</p>
+</div>
+</div>
+<p class="caption fragment" data-fragment-index="3">Категории известны заранее. Модель выбирает одну из них.</p>
+<aside>Старт: на входе текст обращения.
+Клик 1: модель, обученная на прошлых обращениях.
+Клик 2: на выходе одна из заранее известных категорий. Так же работает «срочная или обычная заявка».
+Клик 3: определение. Дальше демонстрация в ассистенте на 10 обращениях.</aside>
+</section>
+<section id="c-intro" class="alt" data-transition="fade">
+<p class="eyebrow">Вариант В</p>
+<h2>Один тезис на слайд</h2>
+<p class="lead">На экране одна мысль крупно. Подсказка для вас лежит в заметках докладчика: три короткие фразы, которые в режиме показа видите только вы.</p>
+<aside>Как работает: слайд читается за три секунды, дальше зал слушает вас. Заметки построены одинаково: 1) пример, 2) объяснение, 3) вывод.</aside>
+</section>
+<section id="c1" class="dark" data-transition="fade">
+<p class="statement">Программе пишут правила.<br><span class="hl">ИИ показывают примеры.</span></p>
+<aside>1) Пример: калькулятор налога считает по формуле, которую написал человек.
+2) Объяснение: ИИ никто формул не пишет. Ему дают тысячи примеров с правильными ответами, закономерности он находит сам.
+3) Вывод: нет примеров — нет ИИ. Первый вопрос к любой идее: а данные у нас есть?</aside>
+</section>
+<section id="c2" class="dark" data-transition="fade">
+<p class="hero">90%</p>
+<p class="statement">точность — это 10 ошибок на каждые 100</p>
+<aside>1) Пример: модель разобрала 100 обращений, 90 отправила верно, 10 ушли не тому ведомству.
+2) Объяснение: модель проверяют на примерах, которых она не видела. Доля верных ответов и есть точность.
+3) Вывод: модель ошибается всегда. Рядом с ней нужен человек или проверка.</aside>
+</section>
+<section id="c3" class="dark" data-transition="fade">
+<p class="eyebrow">Задача 1 · Классификация</p>
+<p class="statement">Разложить по <span class="hl">известным</span> папкам</p>
+<p class="sub soft">Обращение → тема → ведомство</p>
+<aside>1) Пример: «третий день нет воды». Тема: водоснабжение, ведомство: водоканал, срочность: высокая.
+2) Объяснение: категории известны заранее, модель только выбирает одну из них. Так же: заявка срочная или обычная.
+3) Вывод: если у вас есть список категорий и разобранные примеры, это задача классификации. Дальше демонстрация на 10 обращениях.</aside>
+</section>
+<section id="choose" data-transition="fade">
+<h2>Что выбираем</h2>
+<table>
+<tr><th></th><th>А. Вопрос залу</th><th>Б. Схема по шагам</th><th>В. Один тезис</th></tr>
+<tr><td class="rowhead">На экране</td><td>Вопрос, ответ по клику</td><td>Схема, растёт по клику</td><td>Одна фраза или число</td></tr>
+<tr><td class="rowhead">Что подсказывает ведущему</td><td>Сам вопрос и ответ на слайде</td><td>Очередной элемент схемы</td><td>Три фразы в заметках</td></tr>
+<tr><td class="rowhead">Чем платим</td><td>Время на ответы зала</td><td>Подходит не каждой теме</td><td>Нужно смотреть в заметки</td></tr>
+</table>
+<aside>Варианты можно смешивать: например, схемы для семи типов задач, вопросы залу для блоков про проверку и ответственность.</aside>
+</section>
+</div>
+<div id="notes"></div>
+<script>(function(){var S=[].slice.call(document.querySelectorAll('#stage>section')),i=0,st=document.getElementById('stage'),nb=document.getElementById('notes');
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='scale('+k+') translate(-50%,-50%)';}
+function groups(s){var f=[].slice.call(s.querySelectorAll('.fragment')),m={},o=[];f.forEach(function(e,n){var k=e.hasAttribute('data-fragment-index')?('a'+('000'+e.getAttribute('data-fragment-index')).slice(-4)):('b'+('0000'+n).slice(-5));if(!m[k]){m[k]=[];o.push(k);}m[k].push(e);});o.sort();return o.map(function(k){return m[k];});}
+function show(n,all){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');groups(S[i]).forEach(function(g){g.forEach(function(e){e.classList.toggle('visible',!!all);});});var a=S[i].querySelector('aside');nb.textContent=a?a.textContent:'';try{history.replaceState(null,'','#slide-'+(i+1));}catch(x){}}
+function next(){var g=groups(S[i]);for(var k=0;k<g.length;k++){if(!g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.add('visible');});return;}}if(i<S.length-1)show(i+1,false);}
+function prev(){var g=groups(S[i]);for(var k=g.length-1;k>=0;k--){if(g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.remove('visible');});return;}}if(i>0)show(i-1,true);}
+addEventListener('resize',fit);addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(e.key)>=0){next();e.preventDefault();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){prev();e.preventDefault();}else if(e.key==='n'||e.key==='N'||e.key==='т'||e.key==='Т'){nb.style.display=nb.style.display==='block'?'none':'block';}else if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А'){try{document.documentElement.requestFullscreen();}catch(x){}}else if(e.key==='Home'){show(0,false);}else if(e.key==='End'){show(S.length-1,false);}});
+addEventListener('click',function(e){if(e.clientX<innerWidth*0.25)prev();else next();});
+var h=/slide-(\d+)/.exec(location.hash);fit();show(h?parseInt(h[1],10)-1:0,false);})();</script>
+</body></html>

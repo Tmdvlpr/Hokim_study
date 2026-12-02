@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три варианта оформления платформы</title>
+<style>
+body { margin: 0; background: #e9e7e2; font: 16px/1.45 "Segoe UI", system-ui, Arial, sans-serif; color: #222; }
+.intro { max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px; }
+.intro h1 { margin: 0 0 6px; font-size: 28px; }
+.variant { max-width: 1200px; margin: 24px auto 48px; padding: 0 24px; }
+.vh { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.vh h2 { margin: 0; font-size: 22px; }
+.vh span { color: #555; }
+.screen { border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.top { display: flex; align-items: center; gap: 18px; padding: 14px 28px; }
+.brand { font-weight: 700; }
+.steps { display: flex; gap: 6px; margin-left: auto; }
+.steps i { width: 34px; height: 6px; border-radius: 3px; display: block; }
+.body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 36px; padding: 40px 48px 48px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.body h3 { font-size: 40px; line-height: 1.12; margin: 8px 0 14px; }
+.lead { font-size: 19px; margin: 0 0 22px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.card { border-radius: 12px; padding: 14px; font-size: 15px; }
+.card b { display: block; font-size: 16px; margin-bottom: 4px; }
+.exp { border-radius: 16px; padding: 22px; }
+.exp h4 { margin: 0 0 6px; font-size: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.chip { border-radius: 999px; padding: 6px 14px; font-size: 15px; cursor: pointer; }
+.btn { display: inline-block; border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer; }
+.meter { height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; }
+.meter div { height: 100%; width: 72%; }
+svg.art { width: 100%; height: 170px; display: block; margin-bottom: 14px; }
+
+/* А. Сузане */
+.a { background: #FBF6EC; color: #2A1E1A; font-family: Georgia, "PT Serif", serif; }
+.a .top { background: #8E1F2F; color: #FBF6EC; font-family: "Segoe UI", Arial, sans-serif; }
+.a .steps i { background: rgba(255,255,255,.35); } .a .steps i.on { background: #F2C14E; }
+.a .border { height: 14px; background: repeating-linear-gradient(90deg, #8E1F2F 0 14px, #F2C14E 14px 20px, #2C4A7A 20px 34px, #F2C14E 34px 40px); }
+.a .eyebrow { color: #8E1F2F; font-family: "Segoe UI", Arial, sans-serif; }
+.a .card { background: #fff; border: 1px solid #E6D6BC; font-family: "Segoe UI", Arial, sans-serif; }
+.a .exp { background: #fff; border: 2px solid #E6D6BC; font-family: "Segoe UI", Arial, sans-serif; }
+.a .chip { background: #FBF6EC; border: 1px solid #C9B28E; } .a .chip.on { background: #2C4A7A; color: #fff; border-color: #2C4A7A; }
+.a .btn { background: #8E1F2F; color: #fff; }
+.a .meter { background: #EFE3CF; } .a .meter div { background: #2C4A7A; }
+
+/* Б. Лазурь Регистана */
+.b { background: #F7FAFC; color: #10243E; }
+.b .top { background: #fff; border-bottom: 1px solid #DCE6F0; }
+.b .brand { color: #1E3A8A; }
+.b .steps i { background: #DCE6F0; } .b .steps i.on { background: #0E9AA7; }
+.b .eyebrow { color: #0E9AA7; }
+.b .body h3 { color: #1E3A8A; }
+.b .card { background: #fff; border-top: 4px solid #0E9AA7; box-shadow: 0 2px 8px rgba(16,36,62,.06); }
+.b .exp { background: #1E3A8A; color: #fff; background-image: radial-gradient(circle at 90% 10%, rgba(14,154,167,.5), transparent 45%); }
+.b .chip { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.4); } .b .chip.on { background: #D4A72C; color: #10243E; border-color: #D4A72C; }
+.b .btn { background: #D4A72C; color: #10243E; }
+.b .meter { background: rgba(255,255,255,.2); } .b .meter div { background: #5ED3DC; }
+
+/* В. Хлопок и солнце */
+.c { background: #FFFFFF; color: #1B2B24; }
+.c .top { background: #F3F8F4; }
+.c .brand { color: #1F7A4D; }
+.c .steps i { background: #D7E7DC; } .c .steps i.on { background: #1F7A4D; }
+.c .eyebrow { color: #2B7BB9; }
+.c .card { background: #F3F8F4; border-radius: 18px; }
+.c .card:nth-child(2) { background: #EEF5FB; } .c .card:nth-child(3) { background: #FFF6E5; }
+.c .exp { background: #FFF6E5; border-radius: 24px; }
+.c .chip { background: #fff; border: 2px solid #D7E7DC; } .c .chip.on { background: #1F7A4D; color: #fff; border-color: #1F7A4D; }
+.c .btn { background: #2B7BB9; color: #fff; border-radius: 999px; }
+.c .meter { background: #F1E3C4; } .c .meter div { background: #E8A33D; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Три варианта оформления платформы</h1>
+  <p>Один и тот же экран урока «ИИ простыми словами»: объяснение, примеры, опыт для участника. Все варианты светлые, с местным характером и иллюстрациями. Выберите один, в нём будет сделан весь курс. Варианты на кнопках можно нажимать.</p>
+</div>
+
+<!-- А -->
+<section class="variant">
+  <div class="vh"><h2>А. Сузане</h2><span>тёплый, торжественный: гранатовый, индиго и золото, кайма-орнамент, заголовки с засечками</span></div>
+  <div class="screen a">
+    <div class="top"><span class="brand">Основы ИИ · День 1</span><span>Блок 2 из 7 · ИИ простыми словами</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+    <div class="border"></div>
+    <div class="body">
+      <div>
+        <div class="eyebrow">Шаг 2 · Объяснение</div>
+        <h3>ИИ уже рядом с вами</h3>
+        <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц на камере, чат-ассистент. Всё это ИИ: программы, которые научились на примерах, а не по правилам.</p>
+        <div class="cards">
+          <div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div>
+          <div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div>
+          <div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах и сайтах</div>
+        </div>
+      </div>
+      <div>
+        <svg class="art" viewBox="0 0 400 170"><g fill="none" stroke="#2C4A7A" stroke-width="2"><circle cx="200" cy="85" r="60"/><circle cx="200" cy="85" r="38" stroke="#8E1F2F"/></g><g fill="#F2C14E"><circle cx="200" cy="25" r="7"/><circle cx="260" cy="85" r="7"/><circle cx="200" cy="145" r="7"/><circle cx="140" cy="85" r="7"/></g><g fill="#8E1F2F"><circle cx="243" cy="43" r="5"/><circle cx="243" cy="127" r="5"/><circle cx="157" cy="127" r="5"/><circle cx="157" cy="43" r="5"/></g><circle cx="200" cy="85" r="12" fill="#2C4A7A"/></svg>
+        <div class="exp">
+          <h4>Опыт: где здесь ИИ?</h4>
+          <div>Отметьте всё, что работает на ИИ.</div>
+          <div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span><span class="chip">Спам-фильтр</span></div>
+          <button class="btn">Ответить</button>
+          <div class="meter"><div></div></div><small>Ответили 21 из 29</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Б -->
+<section class="variant">
+  <div class="vh"><h2>Б. Лазурь Регистана</h2><span>строгий и современный: белый, глубокий синий, бирюза и золото, геометрия гирих</span></div>
+  <div class="screen b">
+    <div class="top"><span class="brand">Основы ИИ · День 1</span><span>Блок 2 из 7 · ИИ простыми словами</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+    <div class="body">
+      <div>
+        <div class="eyebrow">Шаг 2 · Объяснение</div>
+        <h3>ИИ уже рядом с вами</h3>
+        <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц на камере, чат-ассистент. Всё это ИИ: программы, которые научились на примерах, а не по правилам.</p>
+        <div class="cards">
+          <div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div>
+          <div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div>
+          <div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах и сайтах</div>
+        </div>
+      </div>
+      <div>
+        <svg class="art" viewBox="0 0 400 170"><g transform="translate(200 85)" fill="none" stroke-width="2"><polygon points="0,-70 20,-20 70,0 20,20 0,70 -20,20 -70,0 -20,-20" stroke="#1E3A8A"/><polygon points="0,-70 20,-20 70,0 20,20 0,70 -20,20 -70,0 -20,-20" stroke="#0E9AA7" transform="rotate(45)"/><circle r="22" stroke="#D4A72C"/><circle r="6" fill="#1E3A8A" stroke="none"/></g></svg>
+        <div class="exp">
+          <h4>Опыт: где здесь ИИ?</h4>
+          <div>Отметьте всё, что работает на ИИ.</div>
+          <div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span><span class="chip">Спам-фильтр</span></div>
+          <button class="btn">Ответить</button>
+          <div class="meter"><div></div></div><small>Ответили 21 из 29</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- В -->
+<section class="variant">
+  <div class="vh"><h2>В. Хлопок и солнце</h2><span>дружелюбный и лёгкий: белый, зелёный и голубой как во флаге, тёплый песочный, мягкие формы</span></div>
+  <div class="screen c">
+    <div class="top"><span class="brand">Основы ИИ · День 1</span><span>Блок 2 из 7 · ИИ простыми словами</span><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+    <div class="body">
+      <div>
+        <div class="eyebrow">Шаг 2 · Объяснение</div>
+        <h3>ИИ уже рядом с вами</h3>
+        <p class="lead">Перевод в телефоне, подсказки в навигаторе, распознавание лиц на камере, чат-ассистент. Всё это ИИ: программы, которые научились на примерах, а не по правилам.</p>
+        <div class="cards">
+          <div class="card"><b>Переводчик</b>учился на миллионах переведённых текстов</div>
+          <div class="card"><b>Навигатор</b>предсказывает пробки по прошлым поездкам</div>
+          <div class="card"><b>Ассистент</b>продолжает текст, как читал в книгах и сайтах</div>
+        </div>
+      </div>
+      <div>
+        <svg class="art" viewBox="0 0 400 170"><circle cx="300" cy="50" r="30" fill="#E8A33D" opacity=".85"/><g fill="#fff" stroke="#D7E7DC" stroke-width="2"><circle cx="120" cy="95" r="26"/><circle cx="150" cy="80" r="30"/><circle cx="182" cy="96" r="24"/></g><path d="M40 160 Q200 110 360 160" stroke="#1F7A4D" stroke-width="4" fill="none"/><path d="M40 168 Q200 128 360 168" stroke="#2B7BB9" stroke-width="4" fill="none"/></svg>
+        <div class="exp">
+          <h4>Опыт: где здесь ИИ?</h4>
+          <div>Отметьте всё, что работает на ИИ.</div>
+          <div class="chips"><span class="chip on">Переводчик</span><span class="chip">Калькулятор</span><span class="chip on">Распознавание лиц</span><span class="chip">Таблица Excel</span><span class="chip">Спам-фильтр</span></div>
+          <button class="btn">Ответить</button>
+          <div class="meter"><div></div></div><small>Ответили 21 из 29</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('on'); }); });
+</script>
+</body>
+</html>

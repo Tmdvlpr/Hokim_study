@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>День 1. Как машина учится и первые типы задач</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400..800&family=Inter:wght@400;600&display=swap">
+<style>*{margin:0}html,body{height:100%;background:#111;overflow:hidden}body{font:32px/1.2 sans-serif}#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}#stage>section{position:absolute;left:0;top:0;width:1920px!important;height:1080px!important;overflow:hidden!important;box-sizing:border-box!important;isolation:isolate;visibility:hidden}#stage>section.on{visibility:visible}aside{display:none!important}h1{font-size:96px;font-weight:600}h2{font-size:64px;font-weight:600}h3{font-size:44px;font-weight:600}p,li,h1,h2,h3,td,th{overflow-wrap:break-word}x-shape,x-icon{display:block}#notes{position:fixed;left:0;right:0;bottom:0;max-height:38%;overflow:auto;background:rgba(0,0,0,.88);color:#fff;font:20px/1.5 Arial,sans-serif;padding:16px 24px;white-space:pre-wrap;display:none;z-index:9}#hint{position:fixed;right:12px;top:8px;color:#888;font:13px Arial,sans-serif;z-index:9}
+section { padding:128px; background:#FCFCFA; color:#0E1320; font-family:'Inter', Arial, sans-serif; counter-increment:page; }
+section.alt { background:#F1F1EC; }
+section.dark { background:#F1F1EC; color:#0E1320; }
+section.cover { background:#FCFCFA; }
+section.accent { background:#FCFCFA; color:#0E1320; }
+section.c::after { content:counter(page); position:absolute; right:128px; bottom:52px; font-size:24px; font-weight:600; color:#5A6072; }
+
+h1 { font-family:'Geologica', Arial, sans-serif; font-size:120px; font-weight:700; line-height:1.06; letter-spacing:-2px; margin:0; }
+h2 { font-family:'Geologica', Arial, sans-serif; font-size:64px; font-weight:700; line-height:1.12; letter-spacing:-1px; margin:0; }
+h3 { font-family:'Geologica', Arial, sans-serif; font-size:44px; font-weight:700; line-height:1.2; margin:0; }
+p { font-size:32px; line-height:1.4; margin:0; }
+
+.edge { position:absolute; left:0; top:0; width:16px; height:1080px; background:#C6F24E; }
+.foot { position:absolute; left:128px; bottom:52px; width:900px; font-size:24px; color:#5A6072; }
+
+.eyebrow { font-size:24px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:#2F4390; margin-bottom:24px; }
+.c .eyebrow { display:inline-block; background:#182036; color:#C6F24E; padding:8px 22px; border-radius:18px; margin-bottom:16px; }
+.dark .eyebrow, .accent .eyebrow { display:inline-block; background:#182036; color:#C6F24E; padding:8px 22px; border-radius:18px; }
+.lead { font-size:44px; line-height:1.35; margin-top:56px; color:#5A6072; }
+.dark .lead { color:#5A6072; }
+.narrow { max-width:1120px; }
+
+.ring { position:absolute; left:1352px; top:320px; width:440px; height:440px; border-radius:50%; background:#182036; }
+.dot { position:absolute; left:1316px; top:296px; width:120px; height:120px; border-radius:50%; background:#C6F24E; }
+.dot2 { position:absolute; left:1716px; top:776px; width:56px; height:56px; border-radius:50%; background:#2F4390; }
+.ringnum { position:absolute; left:1352px; top:468px; width:440px; text-align:center; font-family:'Geologica', Arial, sans-serif; font-size:120px; font-weight:700; line-height:1.2; color:#C6F24E; }
+.qring { position:absolute; left:1352px; top:320px; width:440px; height:440px; border-radius:50%; background:#182036; }
+.qmark { position:absolute; left:1352px; top:340px; width:440px; text-align:center; font-family:'Geologica', Arial, sans-serif; font-size:400px; font-weight:700; line-height:1; color:#C6F24E; }
+.qsmall { font-family:'Geologica', Arial, sans-serif; font-size:88px; font-weight:700; line-height:1.12; letter-spacing:-1px; max-width:1160px; }
+.qcard { background:#182036; color:#EEF2FA; border-radius:24px; padding:40px 48px; font-size:44px; line-height:1.35; margin-top:56px; max-width:1064px; }
+
+.chain { display:flex; flex-direction:row; align-items:stretch; gap:20px; margin-top:44px; }
+.chain.tight { margin-top:14px; }
+.node { flex:1; background:#182036; border:2px solid #182036; color:#EEF2FA; border-radius:24px; padding:32px; display:flex; flex-direction:column; gap:14px; }
+.node.small { padding:24px 28px; gap:8px; border-radius:18px; }
+.node.hot { background:#2F4390; border-color:#2F4390; color:#EEF2FA; }
+.node.out { background:#C6F24E; border-color:#C6F24E; color:#0E1320; }
+.node .num { width:56px; height:56px; border-radius:28px; background:#C6F24E; color:#0E1320; font-size:28px; font-weight:600; line-height:56px; text-align:center; }
+.node.out .num { background:#0E1320; color:#C6F24E; }
+.node .nt { font-family:'Geologica', Arial, sans-serif; font-size:32px; font-weight:700; line-height:1.2; }
+.node .nd { font-size:28px; line-height:1.4; color:#A7B2CC; }
+.node.small .nd, .five .node .nd { font-size:24px; }
+.node.hot .nd { color:#D3DAF0; }
+.node.out .nd { color:#0E1320; }
+.arr { flex:none; width:56px; height:56px; border-radius:28px; background:#182036; color:#C6F24E; font-size:32px; font-weight:600; line-height:54px; text-align:center; align-self:center; }
+.stack { flex:1; display:flex; flex-direction:column; gap:16px; }
+.wide { flex:2; }
+.rowlabel { font-size:24px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:#5A6072; margin-top:26px; }
+
+.take { margin-top:36px; background:#F1F1EC; color:#0E1320; border:2px solid #D6D6D0; border-radius:24px; padding:22px 36px; display:flex; flex-direction:row; align-items:center; gap:24px; }
+.alt .take { background:#FCFCFA; }
+.take .ti { flex:none; width:52px; height:52px; color:#2F4390; }
+.take .tt { flex:1; font-size:32px; line-height:1.35; }
+.take .tl { color:#2F4390; font-weight:600; }
+.warn { margin-top:36px; background:#C6F24E; color:#0E1320; border-radius:24px; padding:28px 36px; font-size:32px; line-height:1.35; font-weight:600; }
+.note { font-size:24px; line-height:1.4; color:#5A6072; margin-top:20px; }
+.exline { font-size:32px; line-height:1.4; margin-top:20px; }
+
+.cards { display:flex; flex-direction:row; gap:28px; margin-top:44px; }
+.card { flex:1; background:#182036; border:2px solid #182036; color:#EEF2FA; border-radius:24px; padding:40px; display:flex; flex-direction:column; gap:18px; }
+.card.navy { background:#2F4390; border-color:#2F4390; color:#EEF2FA; }
+.card .ct { font-family:'Geologica', Arial, sans-serif; font-size:44px; font-weight:700; line-height:1.15; }
+.card .cl { font-size:24px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:#C6F24E; }
+.card .cd { font-size:32px; line-height:1.35; }
+.card .cs { font-size:28px; line-height:1.4; color:#A7B2CC; }
+.card .big { font-family:'Geologica', Arial, sans-serif; font-size:120px; font-weight:700; line-height:1; color:#C6F24E; }
+
+.ring1, .ring2, .ring3 { border-radius:24px; padding:32px 40px; display:flex; flex-direction:column; gap:24px; }
+.ring1 { background:#182036; color:#EEF2FA; margin-top:44px; }
+.ring2 { background:#2F4390; color:#EEF2FA; }
+.ring3 { background:#C6F24E; color:#0E1320; }
+.rl { font-size:32px; line-height:1.35; }
+
+.numrow { display:flex; flex-direction:row; gap:48px; align-items:center; margin-top:36px; }
+.bignum { font-family:'Geologica', Arial, sans-serif; font-size:120px; font-weight:700; line-height:1; color:#2F4390; }
+.numtext { font-size:32px; line-height:1.4; flex:1; }
+.calc { font-family:'Geologica', Arial, sans-serif; font-size:44px; font-weight:700; line-height:1.3; margin-top:36px; }
+.calc .res { color:#2F4390; }
+
+.tw { margin-top:44px; border-radius:20px; overflow:hidden; border:2px solid #182036; }
+.tw.tight { margin-top:28px; }
+table { width:100%; border-collapse:collapse; font-size:32px; color:#EEF2FA; background:#182036; }
+tr.head { background:#C6F24E; }
+tr.total { background:#2B3A6B; }
+tr.hl { background:#2F4390; }
+th { color:#0E1320; font-weight:600; text-align:left; padding:18px 28px; }
+td { padding:18px 28px; }
+.tight th { padding:12px 28px; }
+.tight td { padding:12px 28px; }
+td.key { color:#C6F24E; }
+td.win { color:#C6F24E; }
+td.n { text-align:center; }
+th.n { text-align:center; }
+
+.bars { display:flex; flex-direction:row; align-items:flex-end; gap:36px; margin-top:28px; height:380px; border-bottom:3px solid #0E1320; padding:0 24px; }
+.barcol { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:10px; }
+.barval { font-size:24px; font-weight:600; }
+.bar { width:100%; background:#182036; border-radius:12px; }
+.bar.fc { background:#C6F24E; border:3px solid #0E1320; }
+.years { display:flex; flex-direction:row; gap:36px; padding:12px 24px 0; }
+.year { flex:1; text-align:center; font-size:24px; color:#5A6072; }
+
+@keyframes rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+.fragment { opacity:0; }
+.fragment.visible { opacity:1; animation:rise 0.35s ease-out both; }
+</style></head><body>
+<div id="hint">← → листать · F на весь экран</div>
+<div id="stage">
+<section id="cover" class="dark cover" data-transition="fade">
+<x-shape kind="ellipse" class="ring"></x-shape>
+<x-shape kind="ellipse" class="dot"></x-shape>
+<x-shape kind="ellipse" class="dot2"></x-shape>
+<p class="ringnum">ИИ</p>
+<p class="eyebrow">Основы ИИ для советников хокимов · День 1</p>
+<h1 class="narrow">Как машина учится и первые типы задач</h1>
+<p class="lead narrow">Сегодня разберёмся, что такое ИИ на самом деле, и научимся узнавать две самые частые задачи.</p>
+
+</section>
+<section id="agenda" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">План дня</p>
+<h2>Пять шагов сегодняшнего дня</h2>
+<div class="chain five">
+<div class="node"><p class="num">1</p><p class="nt">Что такое ИИ</p><p class="nd">Чем он отличается от обычной программы</p></div>
+<div class="node"><p class="num">2</p><p class="nt">Как машина учится</p><p class="nd">Примеры, обучение, проверка, точность</p></div>
+<div class="node"><p class="num">3</p><p class="nt">Задача 1</p><p class="nd">Классификация: отнести к категории</p></div>
+<div class="node"><p class="num">4</p><p class="nt">Задача 2</p><p class="nd">Прогноз числа: сколько и когда</p></div>
+<div class="node hot"><p class="num">5</p><p class="nt">Воркшоп</p><p class="nd">«Мой рабочий день»: ищем задачи у себя</p></div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Логика дня:</span> сначала понять, как это устроено, потом найти это в своей работе.</p></div>
+
+</section>
+<section id="role" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Открытие</p>
+<h2>Роль советника: от процесса к кейсу</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Процесс</p><p class="nd">Что хокимият делает каждый день: обращения, отчёты, планы</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node hot fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">Советник</p><p class="nd">Замечает, где рутина и где ИИ мог бы помочь</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node fragment" data-fragment-index="2"><p class="num">3</p><p class="nt">Тип задачи</p><p class="nd">Определяет, что это: классификация, прогноз или другое</p></div>
+<p class="arr fragment" data-fragment-index="3">→</p>
+<div class="node out fragment" data-fragment-index="3"><p class="num">4</p><p class="nt">Карточка кейса</p><p class="nd">Понятное описание идеи, которое можно отдать исполнителям</p></div>
+</div>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> вы не программируете. Вы находите задачи и правильно их ставите.</p></div>
+
+</section>
+<section id="outcome" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Открытие</p>
+<h2>Что будет у вас через три дня</h2>
+<div class="cards">
+<div class="card"><p class="cl">День 1</p><p class="ct">Карта процессов</p><p class="cs">Список рутинных процессов вашего хокимията с пометкой, где может помочь ИИ</p></div>
+<div class="card fragment"><p class="cl">День 2</p><p class="ct">Семь типов задач</p><p class="cs">Умение узнать тип задачи в рабочей ситуации и уверенная работа с ассистентом</p></div>
+<div class="card navy fragment"><p class="cl">День 3</p><p class="ct">2–3 карточки кейсов</p><p class="cs" style="color:#C9D3E0">Свои идеи, доведённые до защиты перед группой и экспертами</p></div>
+</div>
+
+</section>
+<section id="d1" class="dark" data-transition="fade">
+<x-shape kind="ellipse" class="ring"></x-shape>
+<x-shape kind="ellipse" class="dot"></x-shape>
+<x-shape kind="ellipse" class="dot2"></x-shape>
+<p class="ringnum">01</p>
+<p class="eyebrow">Блок 1 из 4</p>
+<h1 class="narrow">ИИ простыми словами</h1>
+<p class="lead narrow">Чем ИИ отличается от обычной программы и что скрывается за словами «машинное обучение» и «генеративный ИИ».</p>
+
+</section>
+<section id="q-rules" class="accent" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Как объяснить компьютеру, что обращение гражданина срочное?</p>
+<p class="qcard fragment">Подсказка: что бы вы написали в инструкции новому сотруднику приёмной?</p>
+
+</section>
+<section id="rules" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">ИИ простыми словами</p>
+<h2>Два способа научить программу</h2>
+<p class="rowlabel">Обычная программа</p>
+<div class="chain tight">
+<div class="node small"><p class="nt">Правила</p><p class="nd">Их заранее пишет человек</p></div>
+<p class="arr">→</p>
+<div class="node small"><p class="nt">Программа</p><p class="nd">Выполняет правила шаг за шагом</p></div>
+<p class="arr">→</p>
+<div class="node small out"><p class="nt">Ответ</p><p class="nd">Всегда строго по правилу</p></div>
+</div>
+<p class="rowlabel fragment" data-fragment-index="1">ИИ</p>
+<div class="chain tight fragment" data-fragment-index="1">
+<div class="node small"><p class="nt">Примеры с ответами</p><p class="nd">Их собирают и размечают люди</p></div>
+<p class="arr">→</p>
+<div class="node small hot"><p class="nt">Обучение</p><p class="nd">Машина сама ищет закономерности</p></div>
+<p class="arr">→</p>
+<div class="node small"><p class="nt">Модель</p><p class="nd">То, что получилось после обучения</p></div>
+<p class="arr">→</p>
+<div class="node small out"><p class="nt">Ответ</p><p class="nd">Наиболее вероятный</p></div>
+</div>
+<div class="take fragment" data-fragment-index="2"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> в модели правил никто не писал. Она вывела их из примеров сама.</p></div>
+
+</section>
+<section id="rules-break" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">ИИ простыми словами</p>
+<h2>Почему одних правил не хватает</h2>
+<p class="rowlabel">Программа по правилам</p>
+<div class="chain tight">
+<div class="node small"><p class="nt">Правило</p><p class="nd">Если в тексте есть слово «авария», то срочно</p></div>
+<p class="arr">→</p>
+<div class="node small"><p class="nt">Обращение</p><p class="nd">«С потолка третий день течёт вода»</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node small out fragment" data-fragment-index="1"><p class="nt">Ответ: не срочно</p><p class="nd">Слова «авария» нет, правило промолчало</p></div>
+</div>
+<p class="rowlabel fragment" data-fragment-index="2">Модель, обученная на примерах</p>
+<div class="chain tight fragment" data-fragment-index="2">
+<div class="node small"><p class="nt">То же обращение</p><p class="nd">«С потолка третий день течёт вода»</p></div>
+<p class="arr">→</p>
+<div class="node small hot"><p class="nt">Модель</p><p class="nd">Видела сотни похожих обращений, которые люди пометили срочными</p></div>
+<p class="arr">→</p>
+<div class="node small out"><p class="nt">Ответ: срочно</p><p class="nd">Похоже на то, что раньше было срочным</p></div>
+</div>
+<div class="take fragment" data-fragment-index="3"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> правил на все случаи не напишешь. Примеры покрывают то, о чём автор правил не подумал.</p></div>
+
+</section>
+<section id="nested" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">ИИ простыми словами</p>
+<h2>Три слова, которые путают</h2>
+<div class="ring1">
+<p class="rl"><b>Искусственный интеллект</b> — любые программы, которые решают задачи, требующие «ума»</p>
+<div class="ring2 fragment">
+<p class="rl"><b>Машинное обучение</b> — та часть ИИ, которая учится на примерах</p>
+<div class="ring3 fragment">
+<p class="rl"><b>Генеративный ИИ</b> — та часть, которая создаёт новое: текст, картинки, речь. Сюда относятся чат-ассистенты</p>
+</div>
+</div>
+</div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> чат-ассистент — самая заметная часть ИИ, но далеко не весь ИИ.</p></div>
+
+</section>
+<section id="d2" class="dark" data-transition="fade">
+<x-shape kind="ellipse" class="ring"></x-shape>
+<x-shape kind="ellipse" class="dot"></x-shape>
+<x-shape kind="ellipse" class="dot2"></x-shape>
+<p class="ringnum">02</p>
+<p class="eyebrow">Блок 2 из 4</p>
+<h1 class="narrow">Как машина учится</h1>
+<p class="lead narrow">Три шага: собрать примеры, обучить, проверить. И что на самом деле значит «точность 90%».</p>
+
+</section>
+<section id="learn-data" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Как машина учится · Шаг 1</p>
+<h2>Собрать примеры с правильными ответами</h2>
+<div class="tw"><table>
+<tr class="head"><th>Обращение</th><th>Правильный ответ (его поставил человек)</th></tr>
+<tr><td>«Во дворе второй месяц не горят фонари»</td><td class="key">Благоустройство</td></tr>
+<tr><td>«В поликлинике очередь на три часа»</td><td class="key">Здравоохранение</td></tr>
+<tr><td>«У школы яма на дороге»</td><td class="key">Дороги</td></tr>
+</table></div>
+<p class="note">Примеры условные. Для обучения таких строк нужны сотни и тысячи.</p>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> нет разобранных примеров — учить не на чем. Первый вопрос к любой идее: а данные у нас есть?</p></div>
+
+</section>
+<section id="learn-split" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Как машина учится · Шаг 2</p>
+<h2>Разделить примеры и обучить</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">1000 примеров</p><p class="nd">Обращения, где правильный ответ уже известен</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="stack wide fragment" data-fragment-index="1">
+<div class="node hot"><p class="nt">800 учебных</p><p class="nd">Модель видит и обращение, и ответ. На них она ищет закономерности</p></div>
+<div class="node"><p class="nt">200 проверочных</p><p class="nd">Их откладываем. Модель не увидит их до самой проверки</p></div>
+</div>
+</div>
+<div class="take fragment" data-fragment-index="2"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Аналогия:</span> учим по учебнику, а экзамен принимаем по билетам, которых ученик не видел.</p></div>
+
+</section>
+<section id="learn-test" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Как машина учится · Шаг 3</p>
+<h2>Проверить на том, чего модель не видела</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">200 проверочных</p><p class="nd">Даём модели только текст обращения, без ответа</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node hot fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">Модель отвечает</p><p class="nd">Сама относит каждое обращение к теме</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node fragment" data-fragment-index="2"><p class="num">3</p><p class="nt">Сверяем</p><p class="nd">Сравниваем с ответами, которые поставили люди</p></div>
+<p class="arr fragment" data-fragment-index="3">→</p>
+<div class="node out fragment" data-fragment-index="3"><p class="num">4</p><p class="nt">180 из 200</p><p class="nd">Столько ответов совпало</p></div>
+</div>
+<div class="numrow fragment" data-fragment-index="4">
+<p class="bignum">90%</p>
+<p class="numtext"><b>Точность</b> — доля верных ответов на проверке. Здесь это 180 из 200.</p>
+</div>
+
+</section>
+<section id="q-acc" class="accent" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard fragment">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+
+</section>
+<section id="accuracy" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Как машина учится</p>
+<h2>Что значит «точность 90%» в жизни</h2>
+<div class="chain">
+<div class="node"><p class="nt">1000 обращений</p><p class="nd">Столько проходит через систему за месяц</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node hot fragment" data-fragment-index="1"><p class="nt">900 верно</p><p class="nd">Ушли нужному ведомству без участия человека</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node out fragment" data-fragment-index="2"><p class="nt">100 с ошибкой</p><p class="nd">Ушли не туда или не с той срочностью</p></div>
+<p class="arr fragment" data-fragment-index="3">→</p>
+<div class="node fragment" data-fragment-index="3"><p class="nt">Кто их поймает?</p><p class="nd">Нужен человек или проверка, которая замечает ошибку</p></div>
+</div>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> вопрос не в том, ошибается ли модель, а в том, кто и как ловит её ошибки.</p></div>
+
+</section>
+<section id="errors" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Как машина учится</p>
+<h2>Почему модель ошибается всегда</h2>
+<div class="cards">
+<div class="card"><p class="cl">Причина 1</p><p class="ct">Мало примеров</p><p class="cs">Редкую тему модель видела два раза и не запомнила</p></div>
+<div class="card fragment"><p class="cl">Причина 2</p><p class="ct">Жизнь меняется</p><p class="cs">Появилась новая программа или новое ведомство, а в примерах этого ещё нет</p></div>
+<div class="card fragment"><p class="cl">Причина 3</p><p class="ct">Текст неоднозначен</p><p class="cs">«Вода во дворе»: это водопровод или ливнёвка? Здесь спорят и люди</p></div>
+</div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> стопроцентной точности не бывает. Обещание «100%» — повод насторожиться.</p></div>
+
+</section>
+<section id="d3" class="dark" data-transition="fade">
+<x-shape kind="ellipse" class="ring"></x-shape>
+<x-shape kind="ellipse" class="dot"></x-shape>
+<x-shape kind="ellipse" class="dot2"></x-shape>
+<p class="ringnum">03</p>
+<p class="eyebrow">Блок 3 из 4</p>
+<h1 class="narrow">Задача 1. Классификация</h1>
+<p class="lead narrow">Отнести то, что пришло, к одной из заранее известных категорий.</p>
+
+</section>
+<section id="q-cls" class="accent" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Куда отправить это обращение и насколько оно срочное?</p>
+<p class="qcard">«В нашем доме третий день нет воды, а в махалле никто не отвечает»</p>
+
+</section>
+<section id="cls-chain" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node hot fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="stack fragment" data-fragment-index="2">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take fragment" data-fragment-index="3"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+
+</section>
+<section id="cls-m1" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Классификация изнутри · Шаг 1</p>
+<h2>Модель считает слова в примерах</h2>
+<div class="tw tight"><table>
+<tr class="head"><th>Слово в обращении</th><th class="n">Тема «Водоснабжение»</th><th class="n">Тема «Дороги»</th></tr>
+<tr><td>«вода»</td><td class="n">в 90 из 100</td><td class="n">в 10 из 100</td></tr>
+<tr><td>«течёт»</td><td class="n">в 60 из 100</td><td class="n">в 0 из 100</td></tr>
+<tr><td>«труба»</td><td class="n">в 70 из 100</td><td class="n">в 10 из 100</td></tr>
+<tr><td>«дорога»</td><td class="n">в 0 из 100</td><td class="n">в 90 из 100</td></tr>
+</table></div>
+<p class="note">Цифры условные. По 100 разобранных обращений на каждую тему.</p>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> каждое слово — подсказка. Чем чаще оно встречалось в теме, тем сильнее тянет к ней.</p></div>
+
+</section>
+<section id="cls-m2" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Классификация изнутри · Шаг 2</p>
+<h2>Новое обращение: складываем баллы</h2>
+<p class="exline">«Третий день нет воды, течёт из трубы». 1 балл = 10 обращений из прошлой таблицы.</p>
+<div class="tw tight"><table>
+<tr class="head"><th>Слово</th><th class="n">Водоснабжение</th><th class="n">Дороги</th></tr>
+<tr><td>«вода»</td><td class="n">9</td><td class="n">1</td></tr>
+<tr><td>«течёт»</td><td class="n">6</td><td class="n">0</td></tr>
+<tr><td>«труба»</td><td class="n">7</td><td class="n">1</td></tr>
+<tr class="total"><td>Сумма баллов</td><td class="n win">22, больше</td><td class="n">2</td></tr>
+</table></div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> побеждает тема с наибольшей суммой. Здесь это «Водоснабжение»: 22 против 2.</p></div>
+
+</section>
+<section id="cls-m3" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Классификация изнутри · Шаг 3</p>
+<h2>Насколько модель уверена</h2>
+<div class="cards">
+<div class="card"><p class="cl">Обращение 1</p><p class="cs">«Третий день нет воды, течёт из трубы»</p><p class="big">92%</p><p class="cd">Водоснабжение: 22 балла из 24</p><p class="cs">Модель уверена. Отправляем автоматически</p></div>
+<div class="card fragment"><p class="cl">Обращение 2</p><p class="cs">«После дождя на дороге стоит вода»</p><p class="big">54%</p><p class="cd">Дороги: 13 баллов из 24</p><p class="cs">Модель сомневается. Смотрит человек</p></div>
+</div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> модель выдаёт не только ответ, но и уверенность. Всё, что ниже порога, проверяет человек.</p></div>
+
+</section>
+<section id="cls-m4" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Классификация изнутри · Шаг 4</p>
+<h2>Точность по каждой теме отдельно</h2>
+<div class="tw tight"><table>
+<tr class="head"><th>Тема</th><th class="n">Проверочных</th><th class="n">Верно</th><th class="n">Точность</th></tr>
+<tr><td>Водоснабжение</td><td class="n">80</td><td class="n">76</td><td class="n">95%</td></tr>
+<tr><td>Дороги</td><td class="n">70</td><td class="n">66</td><td class="n">94%</td></tr>
+<tr class="hl"><td>Здравоохранение</td><td class="n">50</td><td class="n">38</td><td class="n win">76%, слабое место</td></tr>
+<tr class="total"><td>Всего</td><td class="n">200</td><td class="n">180</td><td class="n">90%</td></tr>
+</table></div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> общие 90% скрывают слабое место. Спрашивайте точность по каждой категории.</p></div>
+
+</section>
+<section id="cls-examples" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Где это встречается в хокимияте</h2>
+<div class="tw"><table>
+<tr class="head"><th>Что приходит</th><th>Из чего выбираем</th><th>Что это даёт</th></tr>
+<tr><td>Обращение гражданина</td><td class="key">Тема и ведомство</td><td>Сразу попадает нужному исполнителю</td></tr>
+<tr><td>Заявка</td><td class="key">Срочная или обычная</td><td>Срочные не ждут в общей очереди</td></tr>
+</table></div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Проверка идеи:</span> есть ли готовый список категорий и архив уже разобранных примеров?</p></div>
+
+</section>
+<section id="cls-demo" class="alt c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Демонстрация</p>
+<h2>10 обращений в ассистенте</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">10 обращений</p><p class="nd">Вставляем в ассистент как есть</p></div>
+<p class="arr">→</p>
+<div class="node"><p class="num">2</p><p class="nt">Список тем</p><p class="nd">Называем категории, из которых выбирать</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">3</p><p class="nt">Ассистент</p><p class="nd">Каждому обращению ставит тему и ведомство</p></div>
+<p class="arr">→</p>
+<div class="node out"><p class="num">4</p><p class="nt">Проверяем</p><p class="nd">Вместе ищем, где он ошибся и почему</p></div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">На что смотреть:</span> не на то, что получилось, а на то, где он ошибся.</p></div>
+
+</section>
+<section id="d4" class="dark" data-transition="fade">
+<x-shape kind="ellipse" class="ring"></x-shape>
+<x-shape kind="ellipse" class="dot"></x-shape>
+<x-shape kind="ellipse" class="dot2"></x-shape>
+<p class="ringnum">04</p>
+<p class="eyebrow">Блок 4 из 4</p>
+<h1 class="narrow">Задача 2. Прогноз числа</h1>
+<p class="lead narrow">Ответить на вопрос «сколько и когда», опираясь на числа прошлых лет.</p>
+
+</section>
+<section id="fc-chain" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 2 · Прогноз числа</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход: числа прошлых лет</p><p class="nd">Сколько первоклассников приходило каждый год, сколько детей рождалось</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node hot fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Находит, как прошлые числа связаны с будущими</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node out fragment" data-fragment-index="2"><p class="num">3</p><p class="nt">Выход: число</p><p class="nd">Сколько первоклассников ждать в следующем году</p></div>
+</div>
+<div class="take fragment" data-fragment-index="3"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> ответ здесь не категория, а число. Вопрос звучит как «сколько» или «когда».</p></div>
+
+</section>
+<section id="fc-chart" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 2 · Прогноз числа</p>
+<h2>Первоклассники района: пример на графике</h2>
+<div class="bars">
+<div class="barcol"><p class="barval">1200</p><div class="bar" style="height:216px"></div></div>
+<div class="barcol"><p class="barval">1300</p><div class="bar" style="height:234px"></div></div>
+<div class="barcol"><p class="barval">1450</p><div class="bar" style="height:261px"></div></div>
+<div class="barcol"><p class="barval">1500</p><div class="bar" style="height:270px"></div></div>
+<div class="barcol"><p class="barval">1600</p><div class="bar" style="height:288px"></div></div>
+<div class="barcol fragment" data-fragment-index="1"><p class="barval" style="color:#2F4390">1700, прогноз</p><div class="bar fc" style="height:306px"></div></div>
+</div>
+<div class="years">
+<p class="year">2022</p><p class="year">2023</p><p class="year">2024</p><p class="year">2025</p><p class="year">2026</p><p class="year">2027</p>
+</div>
+<div class="take fragment" data-fragment-index="2"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> прогноз продолжает закономерность. Если она сломалась, прогноз ошибётся. Цифры на графике условные.</p></div>
+
+</section>
+<section id="fc-m1" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Прогноз изнутри · Шаг 1</p>
+<h2>Считаем средний прирост</h2>
+<div class="chain">
+<div class="node"><p class="nt">+100</p><p class="nd">2023 год: с 1200 до 1300</p></div>
+<div class="node fragment" data-fragment-index="1"><p class="nt">+150</p><p class="nd">2024 год: с 1300 до 1450</p></div>
+<div class="node fragment" data-fragment-index="1"><p class="nt">+50</p><p class="nd">2025 год: с 1450 до 1500</p></div>
+<div class="node fragment" data-fragment-index="1"><p class="nt">+100</p><p class="nd">2026 год: с 1500 до 1600</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node out fragment" data-fragment-index="2"><p class="nt">В среднем +100</p><p class="nd">(100 + 150 + 50 + 100) ÷ 4</p></div>
+</div>
+<p class="calc fragment" data-fragment-index="3">Прогноз на 2027 год: 1600 + 100 = <span class="res">1700 первоклассников</span></p>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> простейший прогноз — последнее число плюс средний прирост.</p></div>
+
+</section>
+<section id="fc-m2" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Прогноз изнутри · Шаг 2</p>
+<h2>Проверяем прогноз на прошлом</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Прячем 2025 год</p><p class="nd">Делаем вид, что знаем только 2022–2024</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">Средний прирост +125</p><p class="nd">(100 + 150) ÷ 2</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node hot fragment" data-fragment-index="2"><p class="num">3</p><p class="nt">Прогноз: 1575</p><p class="nd">1450 + 125</p></div>
+<p class="arr fragment" data-fragment-index="3">→</p>
+<div class="node out fragment" data-fragment-index="3"><p class="num">4</p><p class="nt">Факт: 1500</p><p class="nd">Ошиблись на 75. Это 5% от факта</p></div>
+</div>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> прогноз проверяют так же, как классификацию: на данных, которые модель не видела.</p></div>
+
+</section>
+<section id="fc-m3" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Прогноз изнутри · Шаг 3</p>
+<h2>Прогноз — это вилка, а не точка</h2>
+<div class="chain">
+<div class="node"><p class="nt">1650</p><p class="nd">Если прирост будет как в самый слабый год: +50</p></div>
+<div class="node out fragment" data-fragment-index="1"><p class="nt">1700</p><p class="nd">Если прирост будет средним: +100</p></div>
+<div class="node fragment" data-fragment-index="2"><p class="nt">1750</p><p class="nd">Если прирост будет как в самый сильный год: +150</p></div>
+</div>
+<p class="calc fragment" data-fragment-index="3">Честный ответ: около 1700, <span class="res">скорее всего от 1650 до 1750</span></p>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> одно число без вилки создаёт ложную точность. Спрашивайте «от и до».</p></div>
+
+</section>
+<section id="fc-m4" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Прогноз изнутри · Шаг 4</p>
+<h2>От числа к решению</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">1650–1750 учеников</p><p class="nd">Прогноз на 2027 год с вилкой</p></div>
+<p class="arr fragment" data-fragment-index="1">→</p>
+<div class="node fragment" data-fragment-index="1"><p class="num">2</p><p class="nt">÷ 30</p><p class="nd">Условно: 30 учеников в одном классе</p></div>
+<p class="arr fragment" data-fragment-index="2">→</p>
+<div class="node hot fragment" data-fragment-index="2"><p class="num">3</p><p class="nt">55–59 классов</p><p class="nd">Столько первых классов понадобится</p></div>
+<p class="arr fragment" data-fragment-index="3">→</p>
+<div class="node out fragment" data-fragment-index="3"><p class="num">4</p><p class="nt">Ещё 1–5 классов</p><p class="nd">Сейчас их 54: 1600 ÷ 30 с округлением вверх</p></div>
+</div>
+<div class="take fragment" data-fragment-index="4"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> прогноз нужен не ради числа, а ради решения: сколько классов и учителей готовить.</p></div>
+
+</section>
+<section id="fc-examples" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 2 · Прогноз числа</p>
+<h2>Где это встречается в хокимияте</h2>
+<div class="cards">
+<div class="card"><p class="ct">Число первоклассников</p><p class="cl">На чём учим</p><p class="cs">Рождаемость, переезды, наборы прошлых лет</p><p class="cl">Зачем</p><p class="cs">Сколько классов и учителей понадобится</p></div>
+<div class="card fragment"><p class="ct">Поступления в бюджет</p><p class="cl">На чём учим</p><p class="cs">Поступления по месяцам за прошлые годы</p><p class="cl">Зачем</p><p class="cs">Планировать расходы без кассовых разрывов</p></div>
+<div class="card fragment"><p class="ct">Нагрузка на поликлинику</p><p class="cl">На чём учим</p><p class="cs">Посещения по неделям, сезон простуд</p><p class="cl">Зачем</p><p class="cs">Заранее составить графики врачей</p></div>
+</div>
+
+</section>
+<section id="q-fc" class="accent" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">А можно просто спросить у чат-ассистента, сколько будет первоклассников?</p>
+<p class="qcard fragment">Подсказка: вспомните, на чём он учился.</p>
+
+</section>
+<section id="fc-notchat" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 2 · Прогноз числа</p>
+<h2>Почему чат-ассистент здесь не подходит</h2>
+<p class="rowlabel">Чат-ассистент</p>
+<div class="chain tight">
+<div class="node small"><p class="nt">Ваш вопрос</p><p class="nd">«Сколько будет первоклассников?»</p></div>
+<p class="arr">→</p>
+<div class="node small"><p class="nt">Учился на текстах</p><p class="nd">Ваших цифр он не видел и считать по ним не обучен</p></div>
+<p class="arr">→</p>
+<div class="node small out"><p class="nt">Правдоподобное число</p><p class="nd">Звучит уверенно, но расчёта за ним нет</p></div>
+</div>
+<p class="rowlabel fragment" data-fragment-index="1">Модель прогноза</p>
+<div class="chain tight fragment" data-fragment-index="1">
+<div class="node small"><p class="nt">Ваши данные</p><p class="nd">Числа по району за прошлые годы</p></div>
+<p class="arr">→</p>
+<div class="node small hot"><p class="nt">Обучена на них</p><p class="nd">Нашла закономерности именно в ваших цифрах</p></div>
+<p class="arr">→</p>
+<div class="node small out"><p class="nt">Число с погрешностью</p><p class="nd">Понятно, откуда оно и насколько может ошибаться</p></div>
+</div>
+<div class="take fragment" data-fragment-index="2"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Главное:</span> чат-ассистент — это не весь ИИ. Для чисел нужен другой инструмент.</p></div>
+
+</section>
+<section id="compare" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Итог двух задач</p>
+<h2>Как отличить одну от другой</h2>
+<div class="cards">
+<div class="card"><p class="cl">Задача 1</p><p class="ct">Классификация</p><p class="cd">Вопрос: к какой категории?</p><p class="cd">Ответ: одна из готовых категорий</p><p class="cs">Пример: обращение → ведомство</p></div>
+<div class="card navy fragment"><p class="cl">Задача 2</p><p class="ct">Прогноз числа</p><p class="cd">Вопрос: сколько и когда?</p><p class="cd">Ответ: число</p><p class="cs" style="color:#C9D3E0">Пример: первоклассники в следующем году</p></div>
+</div>
+<div class="take fragment"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Завтра:</span> ещё пять типов задач и работа с ассистентами руками.</p></div>
+
+</section>
+<section id="ws" class="alt c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Воркшоп 1 · Группы по 3–4 человека</p>
+<h2>«Мой рабочий день»</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Выпишите</p><p class="nd">Что вы и ваш хокимият делаете каждую неделю</p></div>
+<p class="arr">→</p>
+<div class="node"><p class="num">2</p><p class="nt">Отметьте рутину</p><p class="nd">Что повторяется и отнимает больше всего времени</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">3</p><p class="nt">Пометьте тип</p><p class="nd">Где ответ — категория, где — число, где пока неясно</p></div>
+<p class="arr">→</p>
+<div class="node out"><p class="num">4</p><p class="nt">Расскажите</p><p class="nd">Две лучшие идеи от каждой группы</p></div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Сохраните карту:</span> на третий день она станет основой для ваших кейсов.</p></div>
+
+</section>
+<section id="hw" class="c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задание на вечер · Индивидуально</p>
+<h2>Попробуйте ассистент на своей задаче</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Одна задача</p><p class="nd">Настоящая рабочая: письмо, справка, сводка</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Ассистент</p><p class="nd">Попросите его так, как попросили бы помощника</p></div>
+<p class="arr">→</p>
+<div class="node"><p class="num">3</p><p class="nt">Результат</p><p class="nd">Сохраните ответ: текст или снимок экрана</p></div>
+<p class="arr">→</p>
+<div class="node out"><p class="num">4</p><p class="nt">Завтра</p><p class="nd">Разберём, что получилось и где он выдумал</p></div>
+</div>
+<p class="warn">Не загружайте персональные данные граждан и служебные документы.</p>
+
+</section>
+</div>
+<div id="notes"></div>
+<script>(function(){var S=[].slice.call(document.querySelectorAll('#stage>section')),i=0,st=document.getElementById('stage'),nb=document.getElementById('notes');
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='scale('+k+') translate(-50%,-50%)';}
+function groups(s){var f=[].slice.call(s.querySelectorAll('.fragment')),m={},o=[];f.forEach(function(e,n){var k=e.hasAttribute('data-fragment-index')?('a'+('000'+e.getAttribute('data-fragment-index')).slice(-4)):('b'+('0000'+n).slice(-5));if(!m[k]){m[k]=[];o.push(k);}m[k].push(e);});o.sort();return o.map(function(k){return m[k];});}
+function show(n,all){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');groups(S[i]).forEach(function(g){g.forEach(function(e){e.classList.toggle('visible',!!all);});});var a=S[i].querySelector('aside');nb.textContent=a?a.textContent:'';try{history.replaceState(null,'','#slide-'+(i+1));}catch(x){}}
+function next(){var g=groups(S[i]);for(var k=0;k<g.length;k++){if(!g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.add('visible');});return;}}if(i<S.length-1)show(i+1,false);}
+function prev(){var g=groups(S[i]);for(var k=g.length-1;k>=0;k--){if(g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.remove('visible');});return;}}if(i>0)show(i-1,true);}
+addEventListener('resize',fit);addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(e.key)>=0){next();e.preventDefault();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){prev();e.preventDefault();}else if(e.key==='n'||e.key==='N'||e.key==='т'||e.key==='Т'){nb.style.display=nb.style.display==='block'?'none':'block';}else if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А'){try{document.documentElement.requestFullscreen();}catch(x){}}else if(e.key==='Home'){show(0,false);}else if(e.key==='End'){show(S.length-1,false);}});
+addEventListener('click',function(e){if(e.clientX<innerWidth*0.25)prev();else next();});
+var h=/slide-(\d+)/.exec(location.hash);fit();show(h?parseInt(h[1],10)-1:0,false);})();</script>
+</body></html>

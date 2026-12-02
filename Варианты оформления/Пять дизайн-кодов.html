@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Семинар ИИ — пять дизайн-кодов</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Inter:wght@400;600;700&family=PT+Serif:wght@400;700&family=Geologica:wght@400..800&display=swap">
+<style>*{margin:0}html,body{height:100%;background:#111;overflow:hidden}body{font:32px/1.2 sans-serif}#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}#stage>section{position:absolute;left:0;top:0;width:1920px!important;height:1080px!important;overflow:hidden!important;box-sizing:border-box!important;isolation:isolate;visibility:hidden}#stage>section.on{visibility:visible}aside{display:none!important}h1{font-size:96px;font-weight:600}h2{font-size:64px;font-weight:600}h3{font-size:44px;font-weight:600}p,li,h1,h2,h3,td,th{overflow-wrap:break-word}x-shape,x-icon{display:block}#notes{position:fixed;left:0;right:0;bottom:0;max-height:38%;overflow:auto;background:rgba(0,0,0,.88);color:#fff;font:20px/1.5 Arial,sans-serif;padding:16px 24px;white-space:pre-wrap;display:none;z-index:9}#hint{position:fixed;right:12px;top:8px;color:#888;font:13px Arial,sans-serif;z-index:9}
+section { --bg:#F6F3EC; --card:#FFFDF8; --ink:#14233A; --soft:#55627A; --line:#E4DCCB; --acc:#B84A12; --onacc:#FFF8F0; --acctext:#9A3D0E; --hot:#14233A; --onhot:#F6F3EC; --hotsoft:#C9D3E0; --tint:#F3DCCB; --chip:#B84A12; --onchip:#FFF8F0; --take:#14233A; --ontake:#F6F3EC; --takel:#F2A26B; --qbg:#B84A12; --onq:#FFF8F0; --qring:#9A3D0E; --qmark:#F2A26B; --hf:'Manrope', Arial, sans-serif; --hw:800; --r:28px; --rs:22px; --sh:0 12px 32px rgba(20,35,58,0.07);
+  padding:128px; background:var(--bg); color:var(--ink); font-family:'Inter', Arial, sans-serif; counter-increment:page; }
+section.t2 { --bg:#F8F2E4; --card:#FFFCF5; --ink:#12305B; --soft:#4E5F7C; --line:#E3D6B5; --acc:#0F7F86; --onacc:#F8F2E4; --acctext:#0B666C; --hot:#12305B; --onhot:#F8F2E4; --hotsoft:#C7D2E4; --tint:#F1E0AE; --chip:#D9A93A; --onchip:#12305B; --take:#12305B; --ontake:#F8F2E4; --takel:#E8C261; --qbg:#12305B; --onq:#F8F2E4; --qring:#1C4580; --qmark:#E8C261; --hf:'PT Serif', Georgia, serif; --hw:700; --r:8px; --rs:8px; --sh:0 8px 24px rgba(18,48,91,0.08); }
+section.t3 { --bg:#FAFCFE; --card:#FAFCFE; --ink:#0B2545; --soft:#4A5A72; --line:#C9D8E8; --acc:#1F7A1F; --onacc:#FAFCFE; --acctext:#0060AE; --hot:#0072CE; --onhot:#FAFCFE; --hotsoft:#E1EFFB; --tint:#E1EFFB; --chip:#0072CE; --onchip:#FAFCFE; --take:#0B2545; --ontake:#FAFCFE; --takel:#7CC4F8; --qbg:#0072CE; --onq:#FAFCFE; --qring:#005CA8; --qmark:#BFE0FA; --hf:'Manrope', Arial, sans-serif; --hw:800; --r:16px; --rs:14px; --sh:0 8px 24px rgba(11,37,69,0.06); }
+section.t4 { --bg:#0E1320; --card:#182036; --ink:#EEF2FA; --soft:#A7B2CC; --line:#2C3655; --acc:#C6F24E; --onacc:#0E1320; --acctext:#C6F24E; --hot:#2B3A6B; --onhot:#EEF2FA; --hotsoft:#C4CEE6; --tint:#232C4A; --chip:#C6F24E; --onchip:#0E1320; --take:#182036; --ontake:#EEF2FA; --takel:#C6F24E; --qbg:#C6F24E; --onq:#0E1320; --qring:#B1DC3A; --qmark:#0E1320; --hf:'Geologica', Arial, sans-serif; --hw:700; --r:24px; --rs:18px; --sh:0 0 0 rgba(0,0,0,0); }
+section.t5 { --bg:#FCFCFA; --card:#FCFCFA; --ink:#1B1B1F; --soft:#5E6066; --line:#D6D6D0; --acc:#0B7A53; --onacc:#FCFCFA; --acctext:#0B7A53; --hot:#1B1B1F; --onhot:#FCFCFA; --hotsoft:#D0D0D4; --tint:#E2F1EA; --chip:#1B1B1F; --onchip:#FCFCFA; --take:#E2F1EA; --ontake:#1B1B1F; --takel:#0B7A53; --qbg:#0B7A53; --onq:#FCFCFA; --qring:#096645; --qmark:#BFE3D4; --hf:'Inter', Arial, sans-serif; --hw:700; --r:8px; --rs:8px; --sh:0 0 0 rgba(0,0,0,0); }
+section.q { background:var(--qbg); color:var(--onq); }
+section.cov { background:#1B1B1F; color:#F4F4F0; --ink:#F4F4F0; --soft:#C9C9C4; --line:#3A3A40; --acctext:#F2A26B; }
+section.c::after { content:counter(page); position:absolute; right:128px; bottom:52px; font-size:24px; font-weight:600; color:var(--soft); }
+
+h1 { font-family:var(--hf); font-size:120px; font-weight:var(--hw); line-height:1.06; letter-spacing:-2px; margin:0; }
+h2 { font-family:var(--hf); font-size:64px; font-weight:var(--hw); line-height:1.12; letter-spacing:-1px; margin:0; }
+p { font-size:32px; line-height:1.4; margin:0; }
+
+.edge { position:absolute; left:0; top:0; width:16px; height:1080px; background:var(--chip); }
+.foot { position:absolute; left:128px; bottom:52px; width:900px; font-size:24px; color:var(--soft); }
+.eyebrow { font-size:24px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--acctext); margin-bottom:24px; }
+.c .eyebrow { display:inline-block; background:var(--tint); padding:8px 22px; border-radius:var(--rs); margin-bottom:16px; }
+.q .eyebrow { color:var(--onq); }
+.idea { font-size:32px; line-height:1.4; color:var(--soft); margin-top:28px; max-width:1400px; }
+
+.sws { display:flex; flex-direction:row; gap:28px; margin-top:44px; }
+.sw { flex:1; display:flex; flex-direction:column; gap:8px; }
+.chip { height:96px; border-radius:var(--rs); border:2px solid var(--line); }
+.swn { font-size:24px; font-weight:600; }
+.swh { font-size:24px; color:var(--soft); }
+.facts { display:flex; flex-direction:row; gap:28px; margin-top:36px; }
+.fact { flex:1; background:var(--card); border:2px solid var(--line); border-radius:var(--r); padding:28px 32px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--sh); }
+.fl { font-size:24px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--acctext); }
+.fv { font-size:28px; line-height:1.35; }
+
+.chain { display:flex; flex-direction:row; align-items:stretch; gap:20px; margin-top:44px; }
+.node { flex:1; background:var(--card); border:2px solid var(--line); border-radius:var(--r); padding:32px; display:flex; flex-direction:column; gap:14px; box-shadow:var(--sh); }
+.node.small { padding:24px 28px; gap:8px; border-radius:var(--rs); }
+.node.hot { background:var(--hot); border-color:var(--hot); color:var(--onhot); }
+.node.out { background:var(--acc); border-color:var(--acc); color:var(--onacc); }
+.node .num { width:56px; height:56px; border-radius:28px; background:var(--chip); color:var(--onchip); font-size:28px; font-weight:600; line-height:56px; text-align:center; }
+.node .nt { font-family:var(--hf); font-size:32px; font-weight:var(--hw); line-height:1.2; }
+.node .nd { font-size:28px; line-height:1.4; color:var(--soft); }
+.node.small .nd { font-size:24px; }
+.node.hot .nd { color:var(--hotsoft); }
+.node.out .nd { color:var(--onacc); }
+.arr { flex:none; width:56px; height:56px; border-radius:28px; background:var(--tint); color:var(--acctext); font-size:32px; font-weight:600; line-height:54px; text-align:center; align-self:center; }
+.stack { flex:1; display:flex; flex-direction:column; gap:16px; }
+
+.take { margin-top:36px; background:var(--take); color:var(--ontake); border-radius:var(--r); padding:24px 36px; display:flex; flex-direction:row; align-items:center; gap:24px; }
+.take .ti { flex:none; width:52px; height:52px; color:var(--takel); }
+.take .tt { flex:1; font-size:32px; line-height:1.35; }
+.take .tl { color:var(--takel); font-weight:600; }
+
+.qring { position:absolute; left:1352px; top:320px; width:440px; height:440px; border-radius:50%; background:var(--qring); }
+.qmark { position:absolute; left:1352px; top:340px; width:440px; text-align:center; font-family:var(--hf); font-size:400px; font-weight:var(--hw); line-height:1; color:var(--qmark); }
+.qsmall { font-family:var(--hf); font-size:88px; font-weight:var(--hw); line-height:1.12; letter-spacing:-1px; max-width:1160px; }
+.qcard { background:var(--card); color:var(--ink); border-radius:var(--r); padding:40px 48px; font-size:44px; line-height:1.35; margin-top:56px; max-width:1064px; }
+.node.hot .num { background:var(--onhot); color:var(--hot); }
+</style></head><body>
+<div id="hint">← → листать · N заметки · F на весь экран</div>
+<div id="stage">
+<section id="cover" class="cov" data-transition="fade">
+<p class="eyebrow">Семинар для советников хокимов · Оформление</p>
+<h1>Пять дизайн-кодов</h1>
+<p class="idea">Одно и то же содержание в пяти вариантах оформления. У каждого три слайда: паспорт палитры, цепочка и вопрос залу.</p>
+<div class="sws">
+<div class="sw"><div class="chip" style="background:#B84A12"></div><p class="swn">1. Деловой контраст</p></div>
+<div class="sw"><div class="chip" style="background:#0F7F86"></div><p class="swn">2. Самарканд</p></div>
+<div class="sw"><div class="chip" style="background:#0072CE"></div><p class="swn">3. Государственный</p></div>
+<div class="sw"><div class="chip" style="background:#C6F24E"></div><p class="swn">4. Тёмный технологичный</p></div>
+<div class="sw"><div class="chip" style="background:#0B7A53"></div><p class="swn">5. Светлый минимализм</p></div>
+</div>
+<aside>Листайте по три слайда на вариант. Выбираем один код, и в нём делаются все три дня.</aside>
+</section>
+<section id="p1" class="t1 c" data-transition="fade">
+<div class="edge"></div>
+<p class="eyebrow">Вариант 1 из 5</p>
+<h1>Деловой контраст</h1>
+<p class="idea">Тёмно-синий и тёплый оранжевый на светлом фоне. Спокойно, серьёзно, хорошо читается на проекторе.</p>
+<div class="sws"><div class="sw"><div class="chip" style="background:#F6F3EC"></div><p class="swn">Фон</p><p class="swh">#F6F3EC</p></div><div class="sw"><div class="chip" style="background:#14233A"></div><p class="swn">Текст</p><p class="swh">#14233A</p></div><div class="sw"><div class="chip" style="background:#B84A12"></div><p class="swn">Акцент</p><p class="swh">#B84A12</p></div><div class="sw"><div class="chip" style="background:#F3DCCB"></div><p class="swn">Подложка</p><p class="swh">#F3DCCB</p></div><div class="sw"><div class="chip" style="background:#FFFDF8"></div><p class="swn">Карточка</p><p class="swh">#FFFDF8</p></div></div>
+<div class="facts">
+<div class="fact"><p class="fl">Шрифты</p><p class="fv">Manrope + Inter</p></div>
+<div class="fact"><p class="fl">Сильная сторона</p><p class="fv">Универсальный вариант для обучения и совещаний</p></div>
+<div class="fact"><p class="fl">Риск</p><p class="fv">Самый привычный: выглядит надёжно, но не запоминается</p></div>
+</div>
+<aside>Паспорт варианта «Деловой контраст». На следующих двух слайдах тот же код на реальном содержании: цепочка и вопрос залу.</aside>
+</section>
+<section id="s1" class="t1 c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr">→</p>
+<div class="stack">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+<aside>Пример обычного слайда-цепочки в варианте «Деловой контраст».</aside>
+</section>
+<section id="q1" class="t1 q" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+<aside>Пример слайда-вопроса в варианте «Деловой контраст».</aside>
+</section>
+<section id="p2" class="t2 c" data-transition="fade">
+<div class="edge"></div>
+<p class="eyebrow">Вариант 2 из 5</p>
+<h1>Самарканд</h1>
+<p class="idea">Лазурит, бирюза и золото по мотивам изразцов Регистана. Заголовки с засечками, прямые углы.</p>
+<div class="sws"><div class="sw"><div class="chip" style="background:#F8F2E4"></div><p class="swn">Фон</p><p class="swh">#F8F2E4</p></div><div class="sw"><div class="chip" style="background:#12305B"></div><p class="swn">Текст</p><p class="swh">#12305B</p></div><div class="sw"><div class="chip" style="background:#0F7F86"></div><p class="swn">Акцент</p><p class="swh">#0F7F86</p></div><div class="sw"><div class="chip" style="background:#D9A93A"></div><p class="swn">Золото</p><p class="swh">#D9A93A</p></div><div class="sw"><div class="chip" style="background:#FFFCF5"></div><p class="swn">Карточка</p><p class="swh">#FFFCF5</p></div></div>
+<div class="facts">
+<div class="fact"><p class="fl">Шрифты</p><p class="fv">PT Serif + Inter</p></div>
+<div class="fact"><p class="fl">Сильная сторона</p><p class="fv">Местный характер, торжественно и узнаваемо</p></div>
+<div class="fact"><p class="fl">Риск</p><p class="fv">Засечки на дальних рядах читаются чуть хуже гротеска</p></div>
+</div>
+<aside>Паспорт варианта «Самарканд». На следующих двух слайдах тот же код на реальном содержании: цепочка и вопрос залу.</aside>
+</section>
+<section id="s2" class="t2 c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr">→</p>
+<div class="stack">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+<aside>Пример обычного слайда-цепочки в варианте «Самарканд».</aside>
+</section>
+<section id="q2" class="t2 q" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+<aside>Пример слайда-вопроса в варианте «Самарканд».</aside>
+</section>
+<section id="p3" class="t3 c" data-transition="fade">
+<div class="edge"></div>
+<p class="eyebrow">Вариант 3 из 5</p>
+<h1>Государственный</h1>
+<p class="idea">Белый фон, синий и зелёный в духе государственного флага. Строго и официально.</p>
+<div class="sws"><div class="sw"><div class="chip" style="background:#FAFCFE"></div><p class="swn">Фон</p><p class="swh">#FAFCFE</p></div><div class="sw"><div class="chip" style="background:#0B2545"></div><p class="swn">Текст</p><p class="swh">#0B2545</p></div><div class="sw"><div class="chip" style="background:#0072CE"></div><p class="swn">Синий</p><p class="swh">#0072CE</p></div><div class="sw"><div class="chip" style="background:#1F7A1F"></div><p class="swn">Зелёный</p><p class="swh">#1F7A1F</p></div><div class="sw"><div class="chip" style="background:#E1EFFB"></div><p class="swn">Подложка</p><p class="swh">#E1EFFB</p></div></div>
+<div class="facts">
+<div class="fact"><p class="fl">Шрифты</p><p class="fv">Manrope + Inter</p></div>
+<div class="fact"><p class="fl">Сильная сторона</p><p class="fv">Официальные мероприятия, показ руководству</p></div>
+<div class="fact"><p class="fl">Риск</p><p class="fv">Похоже на типовую ведомственную презентацию</p></div>
+</div>
+<aside>Паспорт варианта «Государственный». На следующих двух слайдах тот же код на реальном содержании: цепочка и вопрос залу.</aside>
+</section>
+<section id="s3" class="t3 c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr">→</p>
+<div class="stack">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+<aside>Пример обычного слайда-цепочки в варианте «Государственный».</aside>
+</section>
+<section id="q3" class="t3 q" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+<aside>Пример слайда-вопроса в варианте «Государственный».</aside>
+</section>
+<section id="p4" class="t4 c" data-transition="fade">
+<div class="edge"></div>
+<p class="eyebrow">Вариант 4 из 5</p>
+<h1>Тёмный технологичный</h1>
+<p class="idea">Тёмный фон и один яркий акцент. Современно, «про технологии», эффектно в затемнённом зале.</p>
+<div class="sws"><div class="sw"><div class="chip" style="background:#0E1320"></div><p class="swn">Фон</p><p class="swh">#0E1320</p></div><div class="sw"><div class="chip" style="background:#EEF2FA"></div><p class="swn">Текст</p><p class="swh">#EEF2FA</p></div><div class="sw"><div class="chip" style="background:#C6F24E"></div><p class="swn">Акцент</p><p class="swh">#C6F24E</p></div><div class="sw"><div class="chip" style="background:#2B3A6B"></div><p class="swn">Блок</p><p class="swh">#2B3A6B</p></div><div class="sw"><div class="chip" style="background:#182036"></div><p class="swn">Карточка</p><p class="swh">#182036</p></div></div>
+<div class="facts">
+<div class="fact"><p class="fl">Шрифты</p><p class="fv">Geologica + Inter</p></div>
+<div class="fact"><p class="fl">Сильная сторона</p><p class="fv">Затемнённый зал, большой экран или LED-панель</p></div>
+<div class="fact"><p class="fl">Риск</p><p class="fv">В светлой комнате со слабым проектором тёмный фон блекнет</p></div>
+</div>
+<aside>Паспорт варианта «Тёмный технологичный». На следующих двух слайдах тот же код на реальном содержании: цепочка и вопрос залу.</aside>
+</section>
+<section id="s4" class="t4 c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr">→</p>
+<div class="stack">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+<aside>Пример обычного слайда-цепочки в варианте «Тёмный технологичный».</aside>
+</section>
+<section id="q4" class="t4 q" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+<aside>Пример слайда-вопроса в варианте «Тёмный технологичный».</aside>
+</section>
+<section id="p5" class="t5 c" data-transition="fade">
+<div class="edge"></div>
+<p class="eyebrow">Вариант 5 из 5</p>
+<h1 style="transform:translate(0, -16px)">Светлый минимализм</h1>
+<p class="idea">Почти белый фон, графит и один изумрудный акцент. Никаких теней и украшений, только содержание.</p>
+<div class="sws"><div class="sw"><div class="chip" style="background:#FCFCFA"></div><p class="swn">Фон</p><p class="swh">#FCFCFA</p></div><div class="sw"><div class="chip" style="background:#1B1B1F"></div><p class="swn">Текст</p><p class="swh">#1B1B1F</p></div><div class="sw"><div class="chip" style="background:#0B7A53"></div><p class="swn">Акцент</p><p class="swh">#0B7A53</p></div><div class="sw"><div class="chip" style="background:#E2F1EA"></div><p class="swn">Подложка</p><p class="swh">#E2F1EA</p></div><div class="sw"><div class="chip" style="background:#D6D6D0"></div><p class="swn">Линии</p><p class="swh">#D6D6D0</p></div></div>
+<div class="facts">
+<div class="fact"><p class="fl">Шрифты</p><p class="fv">Inter</p></div>
+<div class="fact"><p class="fl">Сильная сторона</p><p class="fv">Максимальная читаемость при любом проекторе</p></div>
+<div class="fact"><p class="fl">Риск</p><p class="fv">Может показаться слишком простым и «пустым»</p></div>
+</div>
+<aside>Паспорт варианта «Светлый минимализм». На следующих двух слайдах тот же код на реальном содержании: цепочка и вопрос залу.</aside>
+</section>
+<section id="s5" class="t5 c" data-transition="fade">
+<div class="edge"></div>
+<p class="foot">Основы ИИ для советников хокимов · День 1</p>
+<p class="eyebrow">Задача 1 · Классификация</p>
+<h2>Как это устроено</h2>
+<div class="chain">
+<div class="node"><p class="num">1</p><p class="nt">Вход</p><p class="nd">Текст обращения: «третий день нет воды»</p></div>
+<p class="arr">→</p>
+<div class="node hot"><p class="num">2</p><p class="nt">Модель</p><p class="nd">Обучена на прошлых обращениях, где тема уже известна</p></div>
+<p class="arr">→</p>
+<div class="stack">
+<div class="node small"><p class="nt">Дороги</p></div>
+<div class="node small out"><p class="nt">Водоснабжение</p><p class="nd">Выбрано</p></div>
+<div class="node small"><p class="nt">Здравоохранение</p></div>
+</div>
+</div>
+<div class="take"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.500c.800.800 1.300 1.600 1.500 2.500h5c.200-.900.700-1.700 1.500-2.500A6 6 0 0 0 12 3z"/></svg><p class="tt"><span class="tl">Признак:</span> категории известны заранее. Модель ничего не придумывает, только выбирает одну.</p></div>
+<aside>Пример обычного слайда-цепочки в варианте «Светлый минимализм».</aside>
+</section>
+<section id="q5" class="t5 q" data-transition="fade">
+<x-shape kind="ellipse" class="qring"></x-shape>
+<p class="qmark">?</p>
+<p class="eyebrow">Вопрос залу</p>
+<p class="qsmall">Вам предлагают систему с точностью 90%. Это хорошо или плохо?</p>
+<p class="qcard">Подсказка: представьте, что через неё проходит 1000 обращений в месяц.</p>
+<aside>Пример слайда-вопроса в варианте «Светлый минимализм».</aside>
+</section>
+</div>
+<div id="notes"></div>
+<script>(function(){var S=[].slice.call(document.querySelectorAll('#stage>section')),i=0,st=document.getElementById('stage'),nb=document.getElementById('notes');
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='scale('+k+') translate(-50%,-50%)';}
+function groups(s){var f=[].slice.call(s.querySelectorAll('.fragment')),m={},o=[];f.forEach(function(e,n){var k=e.hasAttribute('data-fragment-index')?('a'+('000'+e.getAttribute('data-fragment-index')).slice(-4)):('b'+('0000'+n).slice(-5));if(!m[k]){m[k]=[];o.push(k);}m[k].push(e);});o.sort();return o.map(function(k){return m[k];});}
+function show(n,all){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');groups(S[i]).forEach(function(g){g.forEach(function(e){e.classList.toggle('visible',!!all);});});var a=S[i].querySelector('aside');nb.textContent=a?a.textContent:'';try{history.replaceState(null,'','#slide-'+(i+1));}catch(x){}}
+function next(){var g=groups(S[i]);for(var k=0;k<g.length;k++){if(!g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.add('visible');});return;}}if(i<S.length-1)show(i+1,false);}
+function prev(){var g=groups(S[i]);for(var k=g.length-1;k>=0;k--){if(g[k][0].classList.contains('visible')){g[k].forEach(function(e){e.classList.remove('visible');});return;}}if(i>0)show(i-1,true);}
+addEventListener('resize',fit);addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(e.key)>=0){next();e.preventDefault();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){prev();e.preventDefault();}else if(e.key==='n'||e.key==='N'||e.key==='т'||e.key==='Т'){nb.style.display=nb.style.display==='block'?'none':'block';}else if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А'){try{document.documentElement.requestFullscreen();}catch(x){}}else if(e.key==='Home'){show(0,false);}else if(e.key==='End'){show(S.length-1,false);}});
+addEventListener('click',function(e){if(e.clientX<innerWidth*0.25)prev();else next();});
+var h=/slide-(\d+)/.exec(location.hash);fit();show(h?parseInt(h[1],10)-1:0,false);})();</script>
+</body></html>
