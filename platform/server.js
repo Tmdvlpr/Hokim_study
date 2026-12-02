@@ -98,7 +98,15 @@ const q = {
 // ---------- Курс ----------
 
 const LESSONS = content.lessons || [];
-const MATERIALS = content.materials || [];
+const DAYS = [...new Set(LESSONS.map((l) => l.day || 1))].sort();
+// Конспекты по дням собираются из самого курса: объяснения без заданий и без заметок ведущего.
+const MATERIALS = [
+  ...(content.materials || []),
+  ...DAYS.map((day) => ({
+    id: `day${day}-notes`, title: `Конспект дня ${day}`, generated: true, day,
+    description: `Объяснения дня ${day} из курса, без заданий и без заметок ведущего. Откройте после занятия.`,
+  })),
+];
 const STEPS = [];
 for (const l of LESSONS) {
   for (const s of l.steps) STEPS.push({ ...s, lessonId: l.id, lessonTitle: l.title, day: l.day || 1, index: STEPS.length });
@@ -537,6 +545,43 @@ function answerText(s, p) {
   }
 }
 
+// ---------- Конспекты по дням ----------
+
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const li = (items) => items.map((x) => `<li>${esc(x)}</li>`).join('');
+
+function blockHtml(b) {
+  switch (b.t) {
+    case 'p': return `<p>${esc(b.text)}</p>`;
+    case 'h': return `<h4>${esc(b.text)}</h4>`;
+    case 'cards': return `<ul>${b.items.map((c) => `<li><b>${esc(c.h)}</b>${c.p ? ': ' + esc(c.p) : ''}</li>`).join('')}</ul>`;
+    case 'compare': return [b.left, b.right].map((s) => `<p><b>${esc(s.h)}</b></p><ul>${li(s.items)}</ul>`).join('');
+    case 'flow': return `<p><b>${b.steps.map((s) => esc(s.h) + (s.p ? ` (${esc(s.p)})` : '')).join(' → ')}</b></p>${b.note ? `<p>${esc(b.note)}</p>` : ''}`;
+    case 'nested': return `<ul>${b.layers.map((l) => `<li><b>${esc(l.h)}</b>${l.p ? ': ' + esc(l.p) : ''}</li>`).join('')}</ul>`;
+    case 'quote': return `<blockquote>${esc(b.text)}</blockquote>`;
+    case 'note': return `<p class="note">${esc(b.text)}</p>`;
+    case 'warn': return `<p class="note warn">${esc(b.text)}</p>`;
+    case 'list': return `<ul>${li(b.items)}</ul>`;
+    case 'table': return `<table><thead><tr>${b.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    case 'bars': return `<ul>${b.items.map((x) => `<li>${esc(x.label)}: ${esc(x.note || x.value + '%')}</li>`).join('')}</ul>`;
+    default: return '';
+  }
+}
+
+// Страница-конспект дня: что объясняли и какие были задания (без ключей и заметок ведущего).
+function notesHtml(day) {
+  const body = LESSONS.filter((l) => (l.day || 1) === day).map((l) => `<h2>${esc(l.title)}</h2>` + l.steps.map((s) => (s.kind === 'info'
+    ? `<h3>${esc(s.title)}</h3>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}${(s.blocks || []).map(blockHtml).join('')}`
+    : `<p class="task"><b>Задание «${esc(s.title)}».</b> ${esc(s.question)}</p>`)).join('')).join('');
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конспект дня ${day}</title><style>
+body{margin:0;background:#fff;color:#1a1a1a;font:18px/1.6 "Segoe UI",system-ui,Arial,sans-serif}main{max-width:820px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:34px;letter-spacing:-.02em}h2{font-size:26px;margin:44px 0 8px;padding-top:16px;border-top:2px solid #1a1a1a}h3{font-size:20px;margin:26px 0 6px}h4{margin:18px 0 4px}
+.lead{font-size:20px;color:#3a3a36}blockquote{border-left:3px solid #e4572e;margin:12px 0;padding:2px 0 2px 16px}.note{background:#f6f6f4;border-radius:10px;padding:10px 14px}.warn{border:1px solid #8a5a00;color:#8a5a00;background:#fff}
+.task{color:#6b6b66;border-left:3px solid #e6e6e1;padding-left:12px;font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e6e6e1;padding:8px 10px;text-align:left}th{font-size:13px;color:#6b6b66}
+</style></head><body><main><h1>Конспект дня ${day}</h1><p class="lead">${esc(content.title)}</p>${body}</main></body></html>`;
+}
+
 // ---------- Маршруты ----------
 
 const routes = [];
@@ -687,6 +732,10 @@ route('GET', /^\/materials\/([\w-]+)$/, ({ req, res, m }) => {
     mustBeParticipant(req);
     if (statusOf('material:' + mat.id) !== 'open') throw new HttpError(403, 'Материал ещё не открыт');
   }
+  if (mat.generated) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': 'sandbox' });
+    return res.end(notesHtml(mat.day));
+  }
   const file = path.join(MATERIALS_DIR, mat.file);
   if (!fs.existsSync(file)) throw notFound('Файл материала не найден на сервере');
   const ext = path.extname(mat.file).toLowerCase();
@@ -727,7 +776,7 @@ route('GET', /^\/api\/admin\/overview$/, () => {
       status: s.kind === 'task' ? st[s.id] || 'locked' : null,
       answered: counts[s.id] || 0, max: s.kind === 'task' ? maxOf(s) : 0, clicks: clicksOf(s),
     })),
-    materials: MATERIALS.map((m) => ({ ...m, open: st['material:' + m.id] === 'open', exists: fs.existsSync(path.join(MATERIALS_DIR, m.file)) })),
+    materials: MATERIALS.map((m) => ({ ...m, open: st['material:' + m.id] === 'open', exists: !!m.generated || fs.existsSync(path.join(MATERIALS_DIR, m.file)) })),
   };
 }, true);
 
@@ -759,7 +808,14 @@ route('GET', /^\/api\/admin\/present$/, () => {
 
 route('GET', /^\/api\/admin\/activity\/([\w-]+)$/, ({ m }) => {
   const s = taskById(m[1]);
-  return { step: { ...s, max: maxOf(s), autoMax: autoMax(s) }, status: statusOf(s.id), participants: q.count.get().n, results: results(s) };
+  // Кто как ответил: ведущий видит ответы поимённо уже во время задания.
+  const rows = answerRows(s.id);
+  const answered = new Set(rows.map((r) => r.pid));
+  return {
+    step: { ...s, max: maxOf(s), autoMax: autoMax(s) }, status: statusOf(s.id), participants: q.count.get().n, results: results(s),
+    answers: rows.map((r) => ({ pid: r.pid, name: r.name, text: answerText(s, r.payload), score: r.score })),
+    waiting: q.participants.all().filter((p) => !answered.has(p.id)).map((p) => p.name),
+  };
 }, true);
 
 route('POST', /^\/api\/admin\/activity\/([\w-]+)\/status$/, ({ m, body }) => {

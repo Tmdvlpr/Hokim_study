@@ -101,9 +101,9 @@ async function refreshStage() {
         ...ov.steps.filter((s) => s.lessonId === l.id).map((s) => h('button', {
           class: 'item' + (s.index === ov.live.index && !showJoin ? ' on' : ''), onclick: () => move('goto', s.index),
         },
-        h('span', { class: 'kind' }, s.kind === 'task' ? TYPE_LABEL[s.type] + (s.max ? ` · ${s.max} б.` : '') : 'Объяснение'),
+        h('span', { class: 'kind' + (s.kind === 'task' ? ' task' : '') }, s.kind === 'task' ? `Задание участникам · ${TYPE_LABEL[s.type]}` + (s.max ? ` · ${s.max} б.` : '') : 'Объяснение'),
         h('span', { class: 'title' }, s.title),
-        h('span', { class: 'badge' }, s.kind === 'task' ? STATUS[s.status] + (s.status === 'locked' ? '' : ` · ${s.answered}`) : ''))),
+        h('span', { class: 'badge' }, s.kind !== 'task' ? '' : s.status === 'locked' ? 'откроется на этом шаге' : `${STATUS[s.status]} · ответов ${s.answered}`))),
       ]));
   }
   if (showJoin) renderJoin();
@@ -158,8 +158,8 @@ async function renderConsole() {
   const meta = ov.steps[live.index];
   const full = stepById(meta.id);
   let detail = null;
-  if (meta.kind === 'task' && meta.status === 'closed') detail = await api('GET', '/api/admin/activity/' + meta.id);
-  const key = JSON.stringify([live, meta.status, meta.answered, ov.participants.length, detail && detail.results]);
+  if (meta.kind === 'task') detail = await api('GET', '/api/admin/activity/' + meta.id);
+  const key = JSON.stringify([live, meta.status, meta.answered, ov.participants.length, detail && [detail.results, detail.answers, detail.waiting]]);
   if (key === stageKey) return;
   stageKey = key;
   const isFirst = live.index === 0 && live.frag === 0;
@@ -173,6 +173,7 @@ async function renderConsole() {
     body.push(h('div', { class: 'preview' }, taskHeading(full).leads.map((t) => h('p', { class: 'lead' }, t)), meta.status === 'closed' ? null : previewTask(full)),
       h('p', { class: 'counter' }, h('b', {}, meta.answered), ` из ${ov.participants.length} ответили`));
     if (meta.status === 'closed') body.push(h('div', { class: 'preview' }, resultsView(detail.step, detail.results, null)));
+    body.push(whoAnswered(full, detail));
   }
   const taskBtn = meta.kind !== 'task' ? null : meta.status === 'open'
     ? h('button', { class: 'btn primary', onclick: () => setStatus(meta.id, 'closed') }, full.type === 'form' ? 'Закрыть приём работ' : 'Закрыть и показать результаты')
@@ -188,6 +189,22 @@ async function renderConsole() {
     meta.kind === 'task' && full.max ? rulesView(full) : null,
     ...body,
   ].filter(Boolean)); // пустые элементы не передаём: replaceChildren превратил бы null в текст «null»
+}
+
+// Кто как ответил. Этот список есть только в консоли ведущего: на проекторе и у участников фамилий нет.
+function whoAnswered(s, d) {
+  const person = (pid) => { tab = 'people'; shell(pid, s.id); };
+  return h('div', { class: 'who' },
+    h('h3', {}, `Кто как ответил: ${d.answers.length} из ${d.participants}`),
+    h('p', { class: 'muted' }, 'Видите только вы. На проекторе и у участников фамилий нет.'),
+    d.answers.length ? h('div', { class: 'scroll' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['Участник', 'Ответ', s.autoMax ? `Баллы из ${s.autoMax}` : ''].map((x) => h('th', {}, x)))),
+      h('tbody', {}, d.answers.map((a) => h('tr', {},
+        h('td', {}, h('button', { class: 'link', onclick: () => person(a.pid) }, a.name)),
+        h('td', { class: 'pre' }, a.text),
+        h('td', { class: 'num' }, s.autoMax ? a.score : ''))))))
+      : h('p', { class: 'muted' }, 'Пока никто не ответил.'),
+    d.waiting.length ? h('p', {}, h('b', {}, `Ещё не ответили (${d.waiting.length}): `), d.waiting.join(', ')) : null);
 }
 
 // ---------- Участники ----------
@@ -343,7 +360,7 @@ async function renderMaterials() {
   mainEl.className = '';
   mainEl.replaceChildren(
     h('h2', {}, 'Материалы'),
-    h('p', { class: 'muted' }, 'Открытые материалы участники видят в личном кабинете. Файлы лежат в папке materials, их список — в файле content/index.js.'),
+    h('p', { class: 'muted' }, 'Открытые материалы участники видят в личном кабинете. Конспекты дней собираются из курса сами: в них объяснения без заметок ведущего. Сами задания участники выполняют в разделе «Урок» по ходу занятия.'),
     h('div', { class: 'list' }, ov.materials.map((m) => h('div', { class: 'item' + (m.open ? ' on' : '') },
       h('span', { class: 'title' }, m.title),
       h('span', { class: 'badge' }, !m.exists ? 'файл не найден' : m.open ? 'открыт участникам' : 'закрыт'),
