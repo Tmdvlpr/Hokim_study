@@ -12,6 +12,7 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const content = require(process.env.CONTENT_PATH || './content');
 const NB = require('./public/nb.js');
+const deck = require('./content/deck');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -142,7 +143,7 @@ const ONCE = new Set(['judge', 'quiz', 'pipeline']); // ответ отправ�
 const retakeOk = (s) => ONCE.has(s.type) || (s.type === 'number' && s.fact != null);
 const LOGIN_RE = /^[\p{L}\p{N}._-]{3,30}$/u;
 
-const clicksOf = (s) => (s.kind === 'info' ? (s.blocks || []).filter((b) => b.click).length : 0);
+const clicksOf = (s) => (s.kind !== 'info' ? 0 : s.slide ? s.clicks || 0 : (s.blocks || []).filter((b) => b.click).length);
 const rubricMax = (s) => (s.rubric || []).reduce((a, r) => a + r.max, 0);
 
 // Наибольшее число баллов, которое платформа может дать за автоматически проверяемую часть.
@@ -612,7 +613,7 @@ function notesHtml(day, { upTo = Infinity, withNotes = false } = {}) {
     const steps = STEPS.filter((s) => s.lessonId === l.id && s.index <= upTo);
     if (!steps.length) return '';
     return `<h2>${esc(l.title)}${withNotes ? ` <small>${l.minutes} мин</small>` : ''}</h2>` + steps.map((s) => (s.kind === 'info'
-      ? `<h3>${esc(s.title)}</h3>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}${(s.blocks || []).map(blockHtml).join('')}`
+      ? `<h3>${esc(s.title)}</h3>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ''}${s.slide ? (s.text || []).slice(1).map((t) => `<p>${esc(t)}</p>`).join('') : (s.blocks || []).map(blockHtml).join('')}`
       : `<p class="task"><b>Задание «${esc(s.title)}»${withNotes && maxOf(s) ? `, до ${maxOf(s)} баллов` : ''}.</b> ${esc(s.question)}</p>`)
       + (withNotes && s.notes ? `<div class="hostnote"><b>Подсказки ведущему</b>${esc(s.notes).replace(/\n/g, '<br>')}</div>` : '')).join('');
   }).join('');
@@ -812,6 +813,18 @@ route('POST', /^\/api\/retake\/([\w-]+)$/, ({ req, m, body }) => {
   else q.retakeSame.run(me.id, s.id);
   logTry(me, s, score);
   return { ok: true, score, best: Math.max(score, row ? row.score || 0 : 0) };
+});
+
+// Слайд лекции для показа в рамке. Заметок ведущего в нём нет. f — сколько блоков по клику показано.
+route('GET', /^\/slide\/([\w-]+)$/, ({ req, res, m }) => {
+  if (!isAdmin(req)) mustBeParticipant(req);
+  const page = deck.page(m[1], new URL(req.url, 'http://x').searchParams.get('f'));
+  if (!page) throw notFound('Слайд не найден');
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:",
+  });
+  res.end(page);
 });
 
 const MATERIAL_TYPES = {

@@ -71,6 +71,11 @@ function blockWords(b) {
   return words(parts.join(' '));
 }
 
+// Слайд из колоды лекции: блоков нет, запрещённые слова ищет общая проверка по всему шагу.
+function checkSlide(s) {
+  if (!isStr(s.title)) err('у слайда нет заголовка');
+}
+
 function checkInfo(s) {
   if (!isStr(s.lead)) warn('нет lead (одна-две фразы под заголовком)');
   if (!isArr(s.blocks, 1, 12)) return err('blocks: нужен массив из 1–12 блоков');
@@ -242,7 +247,8 @@ for (const file of files) {
     else ids.set(s.id, want);
     if (!isStr(s.title)) err('нет title');
     if (!isStr(s.notes)) err('нет notes (заметки ведущего)');
-    if (s.kind === 'info') { infos++; checkInfo(s); }
+    if (s.kind === 'info' && s.slide) { infos++; checkSlide(s); }
+    else if (s.kind === 'info') { infos++; checkInfo(s); }
     else if (s.kind === 'task') { tasks++; checkTask(s); }
     else err(`kind должен быть info или task, сейчас «${s.kind}»`);
     lintAll(s, 'шаг');

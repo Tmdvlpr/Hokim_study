@@ -72,7 +72,13 @@ function blocksView(blocks, frag) {
   return out;
 }
 
+// Слайд лекции: одна и та же картинка у ведущего, участников и на проекторе. frag — сколько блоков по клику показано (null — все).
+function slideView(step, frag) {
+  return h('div', { class: 'slide' }, h('iframe', { src: `/slide/${step.slide}?f=${frag == null ? 999 : frag}`, title: step.title, loading: 'eager' }));
+}
+
 function infoView(step, frag) {
+  if (step.slide) return slideView(step, frag);
   return h('div', { class: 'info' },
     step.lead ? h('p', { class: 'lead' }, step.lead) : null,
     blocksView(step.blocks, frag));

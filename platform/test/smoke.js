@@ -289,6 +289,12 @@ async function main() {
   ok((await call('GET', '/materials/day1-host', null, P[0])).status === 403, 'сценарий ведущего участнику недоступен');
   const hostPage = await call('GET', '/materials/day1-host', null, admin);
   ok(hostPage.status === 200 && hostPage.text.includes('Подсказки ведущему') && hostPage.text.includes('Заметки ведущего'), 'сценарий ведущего содержит подсказки');
+  // Слайды лекции из колоды
+  const slide = await call('GET', '/slide/role?f=2', null, P[0]);
+  ok(slide.status === 200 && slide.text.includes('Роль советника') && slide.text.includes('fragment'), 'слайд лекции открывается участнику');
+  ok(!slide.text.includes('Перед первым кликом') && !slide.text.includes('<aside'), 'в слайде нет заметок ведущего');
+  ok((await call('GET', '/slide/role', null, null)).status === 401, 'слайд закрыт для невошедших');
+  ok((await call('GET', '/slide/net-takogo', null, admin)).status === 404, 'неизвестный слайд даёт 404');
   await to('p1');
   ok(!(await call('GET', '/materials/day1-notes', null, P[0])).text.includes('Что вы делали?'), 'конспект участника показывает только пройденное');
   ok(!(await call('GET', '/api/state', null, P[0])).data.materials.some((m) => m.id.includes('notes')), 'конспекты не засоряют вкладку материалов');

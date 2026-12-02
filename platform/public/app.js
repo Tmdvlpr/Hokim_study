@@ -174,7 +174,8 @@ function stepEl(item, meta) {
   const isLive = meta.index === state.live.index;
   const wrap = h('section', { class: `fstep ${meta.kind === 'task' ? 'task' : 'info'}${isLive ? ' live' : ''}`, id: 's-' + meta.id });
   if (meta.kind === 'info') {
-    wrap.append(h('h2', {}, item.step.title), infoView(item.step, isLive ? state.live.frag : null));
+    if (!item.step.slide) wrap.append(h('h2', {}, item.step.title));
+    wrap.append(infoView(item.step, isLive ? state.live.frag : null));
   } else {
     const wasSaved = savedIds.has(meta.id);
     savedIds.delete(meta.id);

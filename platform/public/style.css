@@ -257,3 +257,8 @@ body.present { overflow: hidden; font-size: clamp(22px, 1.6vw, 36px); }
 .console .bar { position: sticky; top: 0; z-index: 6; background: var(--bg, #fff); padding: 10px 0; align-items: center; border-bottom: 1px solid var(--soft); }
 .console .fstep { margin-bottom: 18px; }
 .console .fstep.live { scroll-margin-top: 80px; }
+
+/* Слайд лекции: одинаковая картинка у ведущего, участников и на проекторе */
+.slide { aspect-ratio: 16 / 9; width: 100%; max-width: 1100px; border: 1px solid var(--soft); border-radius: 12px; overflow: hidden; background: #FCFCFA; margin: 8px 0 16px; }
+.slide iframe { width: 100%; height: 100%; border: 0; display: block; }
+body.present .slide { max-width: none; border: 0; border-radius: 0; margin: 0; }

@@ -180,7 +180,8 @@ async function renderConsole() {
     if (m.lessonId !== lastLesson) { lastLesson = m.lessonId; feed.push(h('h1', { class: 'lesson-head' }, lessonOf(m.lessonId).title)); }
     const wrap = h('section', { class: 'fstep ' + (m.kind === 'task' ? 'task' : 'info') + (isLiveStep ? ' live' : ''), id: 's-' + m.id });
     if (m.kind === 'info') {
-      wrap.append(h('h2', {}, st.title), infoView(st, isLiveStep ? live.frag : null));
+      if (!st.slide) wrap.append(h('h2', {}, st.title));
+      wrap.append(infoView(st, isLiveStep ? live.frag : null));
     } else if (isLiveStep) {
       const closed = m.status === 'closed';
       wrap.append(...taskHeading(st).leads.map((t) => h('p', { class: 'lead' }, t)));
